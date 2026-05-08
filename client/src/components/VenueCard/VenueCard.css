@@ -339,20 +339,30 @@
   overflow: visible;
 }
 
-.venue-card__review-more-link {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  background: white; /* Matches card background to cover truncated text */
-  padding-left: 10px;
+.venue-card__review-more-link,
+.venue-card__review-hide-link {
   color: #007684;
   font-weight: 700;
   cursor: pointer;
   font-size: 13.5px;
-  box-shadow: -10px 0 10px white; /* Fades the text behind the button */
 }
 
-.venue-card__review-more-link:hover {
+.venue-card__review-more-link {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: white;
+  padding-left: 10px;
+  box-shadow: -10px 0 10px white;
+}
+
+.venue-card__review-hide-link {
+  display: inline;
+  margin-left: 5px;
+}
+
+.venue-card__review-more-link:hover,
+.venue-card__review-hide-link:hover {
   text-decoration: underline;
 }
 

@@ -287,6 +287,19 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
               <div className="venue-card__review-content">
                 <p className={`venue-card__review-text ${expandedReviews.has(index) ? "venue-card__review-text--expanded" : ""}`}>
                   {review.text}
+                  {expandedReviews.has(index) && (
+                    <span
+                      className="venue-card__review-hide-link"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const newSet = new Set(expandedReviews);
+                        newSet.delete(index);
+                        setExpandedReviews(newSet);
+                      }}
+                    >
+                      {" "}Hide
+                    </span>
+                  )}
                 </p>
                 {!expandedReviews.has(index) && review.text?.length > 100 && (
                   <span
