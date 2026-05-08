@@ -61,6 +61,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState(null); // { message, type }
+  const [expandedReviews, setExpandedReviews] = useState(new Set());
   const menuRef = useRef(null);
 
   // Close dropdown when clicking outside
@@ -283,7 +284,24 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
               </div>
 
               {/* Quote */}
-              <p className="venue-card__review-text">"{review.text}"</p>
+              <div className="venue-card__review-content">
+                <p className={`venue-card__review-text ${expandedReviews.has(index) ? "venue-card__review-text--expanded" : ""}`}>
+                  {review.text}
+                </p>
+                {!expandedReviews.has(index) && review.text?.length > 100 && (
+                  <span
+                    className="venue-card__review-more-link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const newSet = new Set(expandedReviews);
+                      newSet.add(index);
+                      setExpandedReviews(newSet);
+                    }}
+                  >
+                    ... More
+                  </span>
+                )}
+              </div>
             </div>
           ))}
         </div>
