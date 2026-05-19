@@ -66,9 +66,8 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
 
   // Close dropdown when clicking outside
   useEffect(() => {
-    if (!menuOpen) return;
     const handleOutsideClick = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
+      if (menuOpen && menuRef.current && !menuRef.current.contains(e.target)) {
         setMenuOpen(false);
       }
     };
@@ -116,6 +115,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
       );
     }
   };
+
 
   const handleAddToCalendar = (e) => {
     e.stopPropagation();
@@ -369,12 +369,12 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
 
         <button
           className="venue-card__btn venue-card__btn--outline"
-          onClick={(e) => e.stopPropagation()}
+          onClick={handleShare}
         >
           <span className="venue-card__btn-icon">
-            <ForkIcon />
+            <ShareIcon />
           </span>
-          Reserve
+          Share
         </button>
 
         <button
