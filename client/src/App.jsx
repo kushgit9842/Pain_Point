@@ -92,11 +92,11 @@ const App = (props) => {
   // Sidebar state
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [hoveredVenueId, setHoveredVenueId] = useState(null);
-  
+
   // Custom Map Controls State
   const [mapType, setMapType] = useState('roadmap');
   const [is3D, setIs3D] = useState(false);
-  
+
   // Track initial mount to avoid triggering search on first render
   const isInitialMount = useRef(true);
 
@@ -165,14 +165,14 @@ const App = (props) => {
       isInitialMount.current = false;
       return;
     }
-    
+
     // Only trigger if we have valid locations and we are on /venues
-    const hasValidLocations = (location1 || location1InputRef.current?.value) && 
-                               (location2 || location2InputRef.current?.value);
-    
+    const hasValidLocations = (location1 || location1InputRef.current?.value) &&
+      (location2 || location2InputRef.current?.value);
+
     if (hasValidLocations && !loading && location.pathname === '/venues') {
       // Trigger search with the new parameters
-      handleSearch({ preventDefault: () => {} });
+      handleSearch({ preventDefault: () => { } });
     }
   }, [searchMode, searchRadius, timeDifferenceMargin]); // Watch all filter changes
 
@@ -182,137 +182,137 @@ const App = (props) => {
       const hasParams = location1 && location2;
       if (hasParams && location.pathname === '/venues') {
         autoSearchFired.current = true;
-        handleSearch({ preventDefault: () => {} });
+        handleSearch({ preventDefault: () => { } });
       }
     }
   }, [placesLoaded, mapsLoaded]);
 
-const cleanMapStyles = customMapStyle;
+  const cleanMapStyles = customMapStyle;
 
-const initMap = async () => {
-  if (mapRef.current && window.google?.maps?.Map) {
-    let initialCenter = { lat: 20.5937, lng: 78.9629 }; // Default to India center
-    let initialZoom = 5;
-    
-    // Manual city center coordinates that align with Google Maps labels
-    const cityCenters = {
-      'Bengaluru': { lat: 12.9716, lng: 77.5946, zoom: 11 },
-      'Bangalore': { lat: 12.9716, lng: 77.5946, zoom: 11 },
-      'Mumbai': { lat: 19.0760, lng: 72.8777, zoom: 11 },
-      'Delhi': { lat: 28.7041, lng: 77.1025, zoom: 11 },
-      'Hyderabad': { lat: 17.3850, lng: 78.4867, zoom: 11 },
-      'Chennai': { lat: 13.0827, lng: 80.2707, zoom: 11 },
-      'Kolkata': { lat: 22.5726, lng: 88.3639, zoom: 11 },
-      'Pune': { lat: 18.5204, lng: 73.8567, zoom: 11 }
-    };
-    
-    // If user location is available, get the city center
-    if (userLocation && window.google?.maps?.Geocoder) {
-      try {
-        const geocoder = new window.google.maps.Geocoder();
-        const response = await geocoder.geocode({
-          location: { lat: userLocation.lat, lng: userLocation.lng }
-        });
-        
-        if (response.results && response.results.length > 0) {
-          // Find the locality (city) component
-          const cityResult = response.results.find(result => 
-            result.types.includes('locality') || result.types.includes('administrative_area_level_2')
-          );
-          
-          if (cityResult) {
-            // Extract city name
-            const cityName = cityResult.address_components?.find(
-              comp => comp.types.includes('locality')
-            )?.long_name;
-            
-            console.log('Detected city:', cityName);
-            
-            // Check if we have manual coordinates for this city
-            if (cityName && cityCenters[cityName]) {
-              console.log('Using manual coordinates for', cityName);
-              initialCenter = { lat: cityCenters[cityName].lat, lng: cityCenters[cityName].lng };
-              initialZoom = cityCenters[cityName].zoom;
-            } else if (cityName && cityResult.geometry && cityResult.geometry.location) {
-              // Use Places API as fallback for cities not in our manual list
-            
+  const initMap = async () => {
+    if (mapRef.current && window.google?.maps?.Map) {
+      let initialCenter = { lat: 20.5937, lng: 78.9629 }; // Default to India center
+      let initialZoom = 5;
 
-              // Create a temporary map to use PlacesService
-              const tempMap = new window.google.maps.Map(mapRef.current, {
-                center: { lat: userLocation.lat, lng: userLocation.lng },
-                zoom: 11
-              });
-              
-              const service = new window.google.maps.places.PlacesService(tempMap);
-              
-              // Search for the city to get better centered coordinates
-              const searchPromise = new Promise((resolve) => {
-                service.textSearch(
-                  {
-                    query: cityName,
-                    type: 'locality'
-                  },
-                  (results, status) => {
-                    if (status === window.google.maps.places.PlacesServiceStatus.OK && results && results[0]) {
-                      resolve({
-                        lat: results[0].geometry.location.lat(),
-                        lng: results[0].geometry.location.lng()
-                      });
-                    } else {
-                      // Fallback to geocoder result
-                      resolve({
-                        lat: cityResult.geometry.location.lat(),
-                        lng: cityResult.geometry.location.lng()
-                      });
+      // Manual city center coordinates that align with Google Maps labels
+      const cityCenters = {
+        'Bengaluru': { lat: 12.9716, lng: 77.5946, zoom: 11 },
+        'Bangalore': { lat: 12.9716, lng: 77.5946, zoom: 11 },
+        'Mumbai': { lat: 19.0760, lng: 72.8777, zoom: 11 },
+        'Delhi': { lat: 28.7041, lng: 77.1025, zoom: 11 },
+        'Hyderabad': { lat: 17.3850, lng: 78.4867, zoom: 11 },
+        'Chennai': { lat: 13.0827, lng: 80.2707, zoom: 11 },
+        'Kolkata': { lat: 22.5726, lng: 88.3639, zoom: 11 },
+        'Pune': { lat: 18.5204, lng: 73.8567, zoom: 11 }
+      };
+
+      // If user location is available, get the city center
+      if (userLocation && window.google?.maps?.Geocoder) {
+        try {
+          const geocoder = new window.google.maps.Geocoder();
+          const response = await geocoder.geocode({
+            location: { lat: userLocation.lat, lng: userLocation.lng }
+          });
+
+          if (response.results && response.results.length > 0) {
+            // Find the locality (city) component
+            const cityResult = response.results.find(result =>
+              result.types.includes('locality') || result.types.includes('administrative_area_level_2')
+            );
+
+            if (cityResult) {
+              // Extract city name
+              const cityName = cityResult.address_components?.find(
+                comp => comp.types.includes('locality')
+              )?.long_name;
+
+              console.log('Detected city:', cityName);
+
+              // Check if we have manual coordinates for this city
+              if (cityName && cityCenters[cityName]) {
+                console.log('Using manual coordinates for', cityName);
+                initialCenter = { lat: cityCenters[cityName].lat, lng: cityCenters[cityName].lng };
+                initialZoom = cityCenters[cityName].zoom;
+              } else if (cityName && cityResult.geometry && cityResult.geometry.location) {
+                // Use Places API as fallback for cities not in our manual list
+
+
+                // Create a temporary map to use PlacesService
+                const tempMap = new window.google.maps.Map(mapRef.current, {
+                  center: { lat: userLocation.lat, lng: userLocation.lng },
+                  zoom: 11
+                });
+
+                const service = new window.google.maps.places.PlacesService(tempMap);
+
+                // Search for the city to get better centered coordinates
+                const searchPromise = new Promise((resolve) => {
+                  service.textSearch(
+                    {
+                      query: cityName,
+                      type: 'locality'
+                    },
+                    (results, status) => {
+                      if (status === window.google.maps.places.PlacesServiceStatus.OK && results && results[0]) {
+                        resolve({
+                          lat: results[0].geometry.location.lat(),
+                          lng: results[0].geometry.location.lng()
+                        });
+                      } else {
+                        // Fallback to geocoder result
+                        resolve({
+                          lat: cityResult.geometry.location.lat(),
+                          lng: cityResult.geometry.location.lng()
+                        });
+                      }
                     }
-                  }
-                );
-              });
-              
-              initialCenter = await searchPromise;
-              initialZoom = 11;
-            } else if (cityResult.geometry && cityResult.geometry.location) {
-              initialCenter = {
-                lat: cityResult.geometry.location.lat(),
-                lng: cityResult.geometry.location.lng()
-              };
-              initialZoom = 11;
+                  );
+                });
+
+                initialCenter = await searchPromise;
+                initialZoom = 11;
+              } else if (cityResult.geometry && cityResult.geometry.location) {
+                initialCenter = {
+                  lat: cityResult.geometry.location.lat(),
+                  lng: cityResult.geometry.location.lng()
+                };
+                initialZoom = 11;
+              } else {
+                // Fallback to user location if city not found
+                initialCenter = { lat: userLocation.lat, lng: userLocation.lng };
+                initialZoom = 11;
+              }
             } else {
               // Fallback to user location if city not found
               initialCenter = { lat: userLocation.lat, lng: userLocation.lng };
               initialZoom = 11;
             }
-          } else {
-            // Fallback to user location if city not found
-            initialCenter = { lat: userLocation.lat, lng: userLocation.lng };
-            initialZoom = 11;
           }
+        } catch (error) {
+          console.warn('Geocoding failed, using user location:', error);
+          initialCenter = { lat: userLocation.lat, lng: userLocation.lng };
+          initialZoom = 11;
         }
-      } catch (error) {
-        console.warn('Geocoding failed, using user location:', error);
-        initialCenter = { lat: userLocation.lat, lng: userLocation.lng };
-        initialZoom = 11;
       }
+
+      const googleMap = new window.google.maps.Map(mapRef.current, {
+        center: initialCenter,
+        zoom: initialZoom,
+        // clickableIcons: false,
+        styles: cleanMapStyles,
+        disableDefaultUI: true
+      });
+
+      setMap(googleMap);
+      setDirectionsService(new window.google.maps.DirectionsService());
+      setDirectionsRenderer(
+        new window.google.maps.DirectionsRenderer({
+          map: googleMap,
+          suppressMarkers: true,
+        })
+      );
     }
-    
-    const googleMap = new window.google.maps.Map(mapRef.current, {
-      center: initialCenter,
-      zoom: initialZoom,
-      // clickableIcons: false,
-      styles: cleanMapStyles,
-      disableDefaultUI: true
-    });
-    
-    setMap(googleMap);
-    setDirectionsService(new window.google.maps.DirectionsService());
-    setDirectionsRenderer(
-      new window.google.maps.DirectionsRenderer({
-        map: googleMap,
-        suppressMarkers: true,
-      })
-    );
-  }
-};
+  };
 
 
   // Helper function to show all markers and routes
@@ -401,7 +401,7 @@ const initMap = async () => {
         position: coords,
         map,
         title: restaurant.name,
-        icon: { 
+        icon: {
           url: "data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2224%22%20height%3D%2234%22%20viewBox%3D%220%200%2024%2034%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M12%200C5.373%200%200%205.373%200%2012c0%208.5%2012%2022%2012%2022s12-13.5%2012-22C24%205.373%2018.627%200%2012%200zm0%2016c-2.209%200-4-1.791-4-4s1.791-4%204-4%204%201.791%204%204-1.791%204-4%204z%22%20fill%3D%22%23994100%22%2F%3E%3C%2Fsvg%3E",
           scaledSize: new window.google.maps.Size(24, 34),
           anchor: new window.google.maps.Point(12, 34)
@@ -431,9 +431,9 @@ const initMap = async () => {
         `;
         infoWindow.setContent(content);
         infoWindow.open({
-           anchor: marker,
-           map,
-           shouldFocus: false,
+          anchor: marker,
+          map,
+          shouldFocus: false,
         });
       });
 
@@ -445,7 +445,7 @@ const initMap = async () => {
 
       marker.addListener("click", () => {
         // console.log("Restaurant Data:", restaurant);
-        setDetailedPlaceId(restaurant.place_id); 
+        setDetailedPlaceId(restaurant.place_id);
         setIsDetailedView(true);
       });
 
@@ -472,14 +472,14 @@ const initMap = async () => {
         strokeWeight: 6,
       }
     });
-    
+
     if (midwayRestaurants.length > 0) {
       routeOptions.waypoints = [{
         location: { lat: midwayRestaurants[0].lat, lng: midwayRestaurants[0].lon },
         stopover: true
       }];
     }
-    
+
     directionsService.route(routeOptions, (res, status) => {
       if (status === "OK") {
         directionsRenderer.setDirections(res);
@@ -510,7 +510,7 @@ const initMap = async () => {
   //   map.setCenter({ lat: selected.lat, lng: selected.lon });
   //   map.setZoom(16);
   // };
- 
+
   // Helper function to show only the selected place marker with route
   const showMarkerForPlace = (placeId) => {
     const selected = midwayRestaurants.find((p) => p.place_id === placeId);
@@ -557,11 +557,11 @@ const initMap = async () => {
         fontSize: "14px"
       }
     });
-    
+
     const loc2Marker = new window.google.maps.Marker({
       position: loc2Coords,
       map,
-      title: "Location 2", 
+      title: "Location 2",
       icon: {
         path: window.google.maps.SymbolPath.CIRCLE,
         fillColor: "#0B57D0",
@@ -582,7 +582,7 @@ const initMap = async () => {
       position: selectedPlaceCoords,
       map,
       title: selected.name,
-      icon: { 
+      icon: {
         url: "data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2224%22%20height%3D%2234%22%20viewBox%3D%220%200%2024%2034%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M12%200C5.373%200%200%205.373%200%2012c0%208.5%2012%2022%2012%2022s12-13.5%2012-22C24%205.373%2018.627%200%2012%200zm0%2016c-2.209%200-4-1.791-4-4s1.791-4%204-4%204%201.791%204%204-1.791%204-4%204z%22%20fill%3D%22%23b31b25%22%2F%3E%3C%2Fsvg%3E",
         scaledSize: new window.google.maps.Size(28, 40),
         anchor: new window.google.maps.Point(14, 40)
@@ -594,7 +594,7 @@ const initMap = async () => {
     map.setCenter({ lat: selected.lat, lng: selected.lon });
     map.setZoom(16);
 
-   // Display dotted and solid routes to the selected place using Directions API
+    // Display dotted and solid routes to the selected place using Directions API
     const lineSymbol = {
       path: 'M 0,-1 0,1',
       strokeOpacity: 1,
@@ -787,7 +787,7 @@ const initMap = async () => {
       } else {
         setError(
           data.error ||
-            `Server error: ${response.status} ${response.statusText}`
+          `Server error: ${response.status} ${response.statusText}`
         );
       }
     } catch (err) {
@@ -846,7 +846,7 @@ const initMap = async () => {
       } else {
         setInvitationError(
           data.error ||
-            `Failed to generate invitation: ${response.status} ${response.statusText}`
+          `Failed to generate invitation: ${response.status} ${response.statusText}`
         );
       }
     } catch (err) {
@@ -905,343 +905,15 @@ const initMap = async () => {
   }
 
   return (
-    <div
-      className="grid h-screen bg-slate-50"
-      style={{ gridTemplateColumns: "minmax(480px, 30%) 1fr" }}
-    >
-      {/* LEFT PANEL: Search Form and Results Cards */}
-      <div className="h-screen bg-white shadow-2xl overflow-y-auto border-r border-slate-100 relative z-10">
-        <div className="p-8 w-full" style={{paddingTop: "0px"}}>
-          {/* Header */}
-          {/* <div className="text-center mb-6 w-full">
-            <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl mb-4">
-              <svg
-                className="w-6 h-6 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-              </svg>
-            </div>
-            <h1 className="text-2xl font-bold text-gray-800 mb-2">
-              Midway Place Finder
-            </h1>
-            <p className="text-sm text-gray-600 leading-relaxed">
-              Find the perfect meeting spot between two locations
-            </p>
-          </div> */}
-          <Header />
-
-          {!showFilters && midwayRestaurants.length > 0 && (
-            <div className="mb-4 flex justify-center">
-              <button
-                className="text-blue-600 hover:text-blue-800 font-medium text-sm underline"
-                onClick={() => setShowFilters(true)}
-              >
-                Edit Search
-              </button>
-            </div>
-          )}
-
-          {showGeolocationPrompt && (
-            <div
-              className="mb-6 p-4 bg-amber-50 border-l-4 border-amber-400 rounded-r-lg"
-              role="alert"
-            >
-              <div className="flex items-start">
-                <svg
-                  className="w-5 h-5 text-amber-400 mt-0.5 mr-3 flex-shrink-0"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <div>
-                  <p className="font-semibold text-amber-800 text-sm mb-1">
-                    Location Access Recommended
-                  </p>
-                  <p className="text-amber-700 text-xs">
-                    Enable location access for better autocomplete suggestions.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showFilters && (
-            <div
-              className={`transition-all duration-300 flex flex-col gap-16 mt-12 ${
-                showFilters
-                  ? "opacity-100 max-h-[5000px]"
-                  : "opacity-0 max-h-0 overflow-hidden"
-              }`}
-            >
-                <LocationSelector
-                  location1={location1}
-                  location2={location2}
-                  setLocation1={setLocation1}
-                  setLocation2={setLocation2}
-                  location1InputRef={location1InputRef}
-                  location2InputRef={location2InputRef}
-                  userLocation={userLocation}
-                  onInputsVisible={() => {
-                    // Re-initialize autocomplete when inputs become visible
-                    if (userLocation) {
-                      initAutocomplete(true);
-                    } else {
-                      initAutocomplete(false);
-                    }
-                  }}
-                /> 
-                <TrafficPrediction 
-                  {...props} 
-                  selectedDate={selectedDate}
-                  setSelectedDate={setSelectedDate}
-                  selectedTime={selectedTime}
-                  setSelectedTime={setSelectedTime}
-                />
-
-                {/* Travel Mode Selection */}
-                <TravelModeSelector
-                  selected={travelMode}
-                  onSelect={setTravelMode}
-                />
-
-                {/* Venue Type Selection */}
-                <VenueTypeSelector
-                  selected={placeType}
-                  onSelect={setPlaceType}
-                />
-
-                {/* Search Button */}
-                <button
-                  type="submit"
-                  className="w-full mt-14 primary-button py-5 px-8"
-                  disabled={loading}
-                  onClick={handleSearch}
-                >
-                  {loading ? (
-                    <>
-                      <svg
-                        className="animate-spin h-5 w-5 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                      <span>Searching...</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2.5}
-                          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                        />
-                      </svg>
-                      <span>Find Midway Places</span>
-                    </>
-                  )}
-                </button>
-              {/* </form> */}
-            </div>
-          )}
-
-          {error && (
-            <div
-              className="mt-6 p-4 bg-red-50 border-l-4 border-red-400 rounded-r-lg"
-              role="alert"
-            >
-              <div className="flex items-start">
-                <svg
-                  className="w-5 h-5 text-red-400 mt-0.5 mr-3 flex-shrink-0"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <div>
-                  <p className="font-semibold text-red-800 text-sm mb-1">
-                    Error occurred
-                  </p>
-                  <p className="text-red-700 text-sm">{error}</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Results Section */}
-          {loading ? (
-            <div className="flex flex-col items-center justify-center min-h-[200px] py-4">
-              <div className="animate-spin h-10 w-10 border-b-2 border-blue-600 rounded-full mb-4"></div>
-              <p className="text-blue-700 text-sm font-medium">
-                Searching for nearby places...
-              </p>
-            </div>
-          ) : midwayRestaurants.length > 0 ? (
-            <>
-              {/* Results Header */}
-              {/* <div className="mt-8 mb-4 p-4 bg-green-50 border-l-4 border-green-400 rounded-r-lg w-full">
-                <div className="flex items-center justify-between w-full overflow-hidden">
-                  <div className="flex items-center">
-                    <svg
-                      className="w-5 h-5 text-green-400 mr-3"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <div>
-                      <p className="font-semibold text-green-800 text-sm">
-                        {midwayRestaurants.length} Places Found!
-                      </p>
-                      <p className="text-green-700 text-xs">
-                        Showing {indexOfFirstItem + 1} to{" "}
-                        {Math.min(indexOfLastItem, midwayRestaurants.length)} of{" "}
-                        {midwayRestaurants.length}
-                      </p>
-                    </div>
-                  </div>
-
-                  <select
-                    value={itemsPerPage}
-                    onChange={(e) => {
-                      setItemsPerPage(Number(e.target.value));
-                      setCurrentPage(1);
-                    }}
-                    className="text-xs border border-gray-200 rounded px-2 py-1 bg-white"
-                  >
-                    <option value={5}>5</option>
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={midwayRestaurants.length}>All</option>
-                  </select>
-                </div>
-              </div> */}
-
-
-              {/* Restaurant Cards */}
-              {/* {!isDetailedView && currentItems.map((location, index) => (
-              <div
-                id={`place-${location.place_id}`} // for scrolling from marker
-                key={location.place_id}
-                className="bg-gray-50 p-2 rounded-lg cursor-pointer hover:shadow-lg transition-shadow duration-200"
-                onMouseEnter={() => {
-                  markers.forEach((marker) => {
-                    marker.setIcon(
-                      marker.place_id === location.place_id
-                        ? "http://maps.google.com/mapfiles/ms/icons/yellow-dot.png"
-                        : "http://maps.google.com/mapfiles/ms/icons/red-dot.png"
-                    );
-                  });
-                }}
-                onMouseLeave={() => {
-                  markers.forEach((marker) => {
-                    marker.setIcon("http://maps.google.com/mapfiles/ms/icons/red-dot.png");
-                  });
-                }}
-                onClick={() => {
-                  setIsDetailedView(true);
-                  setDetailedPlaceId(location.place_id);
-                }}
-              >
-                <GooglePlaceCardCompact
-                  placeId={location.place_id}
-                  locationInfo={location}
-                />
-              </div>
-            ))} */}
-
-              {/* Pagination handled in Sidebar */}
-            </>
-          ) : null}
-
-          {invitationDraft && (
-            <div className="mt-6 p-4 bg-blue-50 border-l-4 border-blue-400 rounded-r-lg">
-              <h3 className="text-lg font-bold text-blue-800 mb-2">
-                Your Invitation Draft
-              </h3>
-              <div className="bg-white rounded-lg p-3 shadow-inner border border-blue-100">
-                <p className="text-gray-700 text-sm whitespace-pre-wrap">
-                  {invitationDraft}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {invitationError && (
-            <div
-              className="mt-4 p-3 bg-red-50 border-l-4 border-red-400 rounded-r-lg"
-              role="alert"
-            >
-              <p className="font-semibold text-red-800 text-sm mb-1">
-                Invitation Error
-              </p>
-              <p className="text-red-700 text-sm">{invitationError}</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* RIGHT PANEL: Google Map */}
+    <div className="relative w-screen h-screen overflow-hidden bg-slate-50">
+      {/* FULL MAP PANEL */}
       <div
-        className="relative shadow-inner"
+        className="relative w-full h-full shadow-inner"
         style={{
-          position: "fixed",
-          right: 0,
-          top: 0,
-          height: "100vh",
-          width: "calc(70vw - 2px)",
           zIndex: 1,
         }}
       >
-        <MapControls 
+        <MapControls
           isSatellite={mapType === 'satellite'}
           is3D={is3D}
           onToggleMapType={() => {
@@ -1273,13 +945,20 @@ const initMap = async () => {
         >
           {/* Map loads here - CRITICAL: Both width and height must be set */}
         </div>
-        
+
         {/* Venue Results Sidebar */}
         {(midwayRestaurants.length > 0 || loading) && (
           <VenueResultsSidebar
             venues={currentItems}
             isOpen={isSidebarOpen}
-            onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+            onToggle={() => navigate('/dashboard', {
+              state: {
+                loc1: location1,
+                loc2: location2,
+                travelMode: travelMode,
+                placeType: placeType
+              }
+            })}
             onVenueHover={(placeId) => setHoveredVenueId(placeId)}
             onVenueClick={(placeId) => {
               console.log('Venue clicked in App.jsx:', placeId);
@@ -1303,10 +982,71 @@ const initMap = async () => {
           />
         )}
       </div>
+
+      {/* Floating Error banner */}
+      {error && (
+        <div style={{ position: "fixed", top: "24px", left: "50%", transform: "translateX(-50%)", zIndex: 10000, maxWidth: "500px", width: "90%" }}>
+          <div className="bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg shadow-lg flex flex-col gap-2">
+            <div className="flex items-start">
+              <svg
+                className="w-5 h-5 text-red-400 mt-0.5 mr-3 flex-shrink-0"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              <div>
+                <p className="font-semibold text-red-800 text-sm mb-1">Search Error</p>
+                <p className="text-red-700 text-sm">{error}</p>
+              </div>
+            </div>
+            <button 
+              onClick={() => navigate('/dashboard', {
+                state: {
+                  loc1: location1,
+                  loc2: location2,
+                  travelMode: travelMode,
+                  placeType: placeType
+                }
+              })}
+              className="mt-2 text-xs bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded self-start"
+            >
+              Back to Dashboard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Floating empty state backup */}
+      {midwayRestaurants.length === 0 && !loading && !error && (
+        <div style={{ position: "fixed", top: "24px", left: "24px", zIndex: 10000 }}>
+          <button
+            onClick={() => navigate('/dashboard', {
+              state: {
+                loc1: location1,
+                loc2: location2,
+                travelMode: travelMode,
+                placeType: placeType
+              }
+            })}
+            className="flex items-center gap-2 bg-white px-5 py-2.5 rounded-full shadow-lg text-sm font-bold text-indigo-600 hover:bg-slate-50 transition-colors border border-slate-200"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m15 18-6-6 6-6"/>
+            </svg>
+            Start New Search
+          </button>
+        </div>
+      )}
+
       {/* Modal/Detail Overlays */}
       {isDetailedView && (
-        <div style={{ position: "fixed", top: "24px", left: "calc(30vw + 24px)", zIndex: 50 }}>
-          <button 
+        <div style={{ position: "fixed", top: "24px", left: "calc(30vw + 24px)", zIndex: 10000 }}>
+          <button
             onClick={() => {
               console.log('Resetting view');
               setIsDetailedView(false);
@@ -1315,7 +1055,7 @@ const initMap = async () => {
             className="flex items-center gap-2 bg-white px-5 py-2.5 rounded-full shadow-lg text-sm font-bold text-blue-600 hover:bg-slate-50 transition-colors border border-slate-200"
           >
             <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12.5 15L8 10.5L12.5 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M12.5 15L8 10.5L12.5 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             Back to all venues
           </button>

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Car, Train, Coffee, UtensilsCrossed, Building2, Footprints, Bike, Beer, TreePine, Dumbbell,
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight,
@@ -140,16 +140,21 @@ const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeM
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const [travelMode, setTravelMode] = useState('driving');
-  const [placeType, setPlaceType] = useState('restaurant');
+  const location = useLocation();
+
+  const stateLoc1 = location.state?.loc1 || new URLSearchParams(location.search).get('loc1') || '';
+  const stateLoc2 = location.state?.loc2 || new URLSearchParams(location.search).get('loc2') || '';
+
+  const [travelMode, setTravelMode] = useState(location.state?.travelMode || new URLSearchParams(location.search).get('travelMode') || 'driving');
+  const [placeType, setPlaceType] = useState(location.state?.placeType || new URLSearchParams(location.search).get('placeType') || 'restaurant');
   const [activeTab, setActiveTab] = useState('time');
   const [activeNav, setActiveNav] = useState('meeting');
-  const [loc1, setLoc1] = useState('');
-  const [loc2, setLoc2] = useState('');
+  const [loc1, setLoc1] = useState(stateLoc1);
+  const [loc2, setLoc2] = useState(stateLoc2);
 
   /* ── autocomplete state & logic ── */
-  const [query1, setQuery1] = useState('');
-  const [query2, setQuery2] = useState('');
+  const [query1, setQuery1] = useState(stateLoc1);
+  const [query2, setQuery2] = useState(stateLoc2);
   const [options1, setOptions1] = useState([]);
   const [options2, setOptions2] = useState([]);
   const [focused1, setFocused1] = useState(false);
