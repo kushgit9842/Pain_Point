@@ -1,8 +1,8 @@
 import React from 'react';
 
-const SearchRadiusSlider = ({ value, onChange, min = 1, max = 10 }) => {
+const SearchRadiusSlider = ({ value, onChange, min = 1, max = 10, isDark }) => {
   const percentage = ((value - min) / (max - min)) * 100;
-  const sliderBackground = `linear-gradient(to right, #2563eb ${percentage}%, #e5e7eb ${percentage}%)`;
+  const sliderBackground = `linear-gradient(to right, #2563eb ${percentage}%, ${isDark ? '#1e293b' : '#e5e7eb'} ${percentage}%)`;
 
   return (
     <div style={{ marginTop: '8px' }}>
@@ -17,7 +17,7 @@ const SearchRadiusSlider = ({ value, onChange, min = 1, max = 10 }) => {
         <span style={{
           fontSize: '12px',
           fontWeight: 700,
-          color: '#334155',
+          color: isDark ? '#94a3b8' : '#334155',
           letterSpacing: '0.06em',
           textTransform: 'uppercase'
         }}>
@@ -27,7 +27,7 @@ const SearchRadiusSlider = ({ value, onChange, min = 1, max = 10 }) => {
         <span style={{
           fontSize: '15px',
           fontWeight: 700,
-          color: '#2563eb'
+          color: isDark ? '#60a5fa' : '#2563eb'
         }}>
           {value} km
         </span>
@@ -78,7 +78,7 @@ const SearchRadiusSlider = ({ value, onChange, min = 1, max = 10 }) => {
           justifyContent: 'space-between',
           marginTop: '6px',
           fontSize: '11px',
-          color: '#94a3b8'
+          color: isDark ? '#64748b' : '#94a3b8'
         }}>
           <span>{min}km</span>
           <span>{max}km</span>

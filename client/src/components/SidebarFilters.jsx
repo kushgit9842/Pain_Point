@@ -11,14 +11,15 @@ const SidebarFilters = ({
   searchRadius,
   onSearchRadiusChange,
   timeDifferenceMargin,
-  onTimeDifferenceMarginChange
+  onTimeDifferenceMarginChange,
+  isDark
 }) => {
   return (
     <div style={{
       padding: '8px 16px',
-      borderBottom: '1px solid #e2e8f0',
+      borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
       paddingLeft: '25px',
-      background: 'white'
+      background: isDark ? '#0c0e17' : 'white'
     }}>
       <SegmentedControl
         options={[
@@ -27,6 +28,7 @@ const SidebarFilters = ({
         ]}
         selected={searchMode}
         onChange={onSearchModeChange}
+        isDark={isDark}
       />
 
       <div style={{ marginTop: '0px' }}>
@@ -36,6 +38,7 @@ const SidebarFilters = ({
             onChange={onTimeDifferenceMarginChange}
             min={0}
             max={30}
+            isDark={isDark}
           />
         ) : (
           <SearchRadiusSlider
@@ -43,6 +46,7 @@ const SidebarFilters = ({
             onChange={onSearchRadiusChange}
             min={1}
             max={10}
+            isDark={isDark}
           />
         )}
       </div>
@@ -52,7 +56,7 @@ const SidebarFilters = ({
         alignItems: 'center',
         gap: '6px',
         marginTop: '12px',
-        color: '#64748b',
+        color: isDark ? '#94a3b8' : '#64748b',
         fontSize: '11px',
         paddingLeft: '4px',
         paddingBottom: '4px'

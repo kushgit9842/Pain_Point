@@ -62,6 +62,20 @@ const App = (props) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
 
+  const [isDark, setIsDark] = useState(() => {
+    return localStorage.getItem('theme') === 'dark';
+  });
+
+  useEffect(() => {
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [isDark]);
+
   // On mount, if URL has parameters, auto-trigger a search once places wrap loads
   const autoSearchFired = useRef(false);
 
@@ -979,6 +993,8 @@ const App = (props) => {
             onSearchRadiusChange={setSearchRadius}
             timeDifferenceMargin={timeDifferenceMargin}
             onTimeDifferenceMarginChange={setTimeDifferenceMargin}
+            isDark={isDark}
+            onToggleDark={() => setIsDark(!isDark)}
           />
         )}
       </div>

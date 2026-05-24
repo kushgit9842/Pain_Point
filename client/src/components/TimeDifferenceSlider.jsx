@@ -1,8 +1,8 @@
 import React from 'react';
 
-const TimeDifferenceSlider = ({ value, onChange, min = 0, max = 30 }) => {
+const TimeDifferenceSlider = ({ value, onChange, min = 0, max = 30, isDark }) => {
   const percentage = ((value - min) / (max - min)) * 100;
-  const sliderBackground = `linear-gradient(to right, #2563eb ${percentage}%, #e5e7eb ${percentage}%)`;
+  const sliderBackground = `linear-gradient(to right, #2563eb ${percentage}%, ${isDark ? '#1e293b' : '#e5e7eb'} ${percentage}%)`;
 
   return (
     <div style={{ marginTop: '8px' }}>
@@ -17,7 +17,7 @@ const TimeDifferenceSlider = ({ value, onChange, min = 0, max = 30 }) => {
         <span style={{
           fontSize: '12px',
           fontWeight: 700,
-          color: '#595C5E',
+          color: isDark ? '#94a3b8' : '#595C5E',
           letterSpacing: '0.08em',
           textTransform: 'uppercase'
         }}>
@@ -27,7 +27,7 @@ const TimeDifferenceSlider = ({ value, onChange, min = 0, max = 30 }) => {
         <span style={{
           fontSize: '15px',
           fontWeight: 700,
-          color: '#2563eb'
+          color: isDark ? '#60a5fa' : '#2563eb'
         }}>
           {value} min
         </span>
@@ -78,7 +78,7 @@ const TimeDifferenceSlider = ({ value, onChange, min = 0, max = 30 }) => {
           justifyContent: 'space-between',
           marginTop: '6px',
           fontSize: '11px',
-          color: '#94a3b8'
+          color: isDark ? '#64748b' : '#94a3b8'
         }}>
           <span>{min}m</span>
           <span>{max}m</span>

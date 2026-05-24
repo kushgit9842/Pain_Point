@@ -3,51 +3,54 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Car, Train, Coffee, UtensilsCrossed, Building2, Footprints, Bike, Beer, TreePine, Dumbbell,
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight,
-  Clock, SlidersHorizontal, Calendar, Navigation, MapPin
+  Clock, SlidersHorizontal, Calendar, Navigation, MapPin, X, Sun, Moon
 } from 'lucide-react';
 import './dashboard.css';
 
 /* ── dropdown components borrowed from location-selector ── */
-const SuggestionItem = ({ s, onSelect, isHighlighted, onHover }) => {
+const SuggestionItem = ({ s, onSelect, isHighlighted, onHover, isDark }) => {
   const main = s.structured_formatting?.main_text || s.description.split(',')[0];
   const secondary = s.structured_formatting?.secondary_text || s.description.split(',').slice(1).join(',').trim();
+  const highlightedBg = isDark ? '#2e334a' : '#f3f3f3';
+  const defaultBg = 'transparent';
   return (
     <li
       className="flex items-center transition-colors dash-suggestion-item"
-      style={{ padding: '12px 20px', cursor: 'pointer', backgroundColor: isHighlighted ? '#f3f3f3' : 'transparent', display: 'flex', gap: '16px' }}
+      style={{ padding: '12px 20px', cursor: 'pointer', backgroundColor: isHighlighted ? highlightedBg : defaultBg, display: 'flex', gap: '16px' }}
       onMouseDown={(e) => { e.preventDefault(); onSelect(s); }}
-      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#f3f3f3'; onHover(); }}
-      onMouseLeave={(e) => { if (!isHighlighted) e.currentTarget.style.backgroundColor = 'transparent'; }}
+      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = highlightedBg; onHover(); }}
+      onMouseLeave={(e) => { if (!isHighlighted) e.currentTarget.style.backgroundColor = defaultBg; }}
     >
       <div
         className="flex-shrink-0 flex items-center justify-center rounded-full"
-        style={{ width: 40, height: 40, backgroundColor: '#e8e8e8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderRadius: '9999px' }}
+        style={{ width: 40, height: 40, backgroundColor: isDark ? '#222538' : '#e8e8e8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderRadius: '9999px' }}
       >
-        <MapPin size={18} color="#000" />
+        <MapPin size={18} color={isDark ? '#3b82f6' : '#000'} />
       </div>
       <div className="flex flex-col flex-1 min-w-0" style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, textAlign: 'left' }}>
-        <span className="truncate" style={{ fontSize: 15, fontWeight: 700, color: '#000', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{main}</span>
+        <span className="truncate" style={{ fontSize: 15, fontWeight: 700, color: isDark ? '#fff' : '#000', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{main}</span>
         {secondary && (
-          <span className="truncate" style={{ fontSize: 13, fontWeight: 400, color: '#6b6b6b', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{secondary}</span>
+          <span className="truncate" style={{ fontSize: 13, fontWeight: 400, color: isDark ? '#94a3b8' : '#6b6b6b', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{secondary}</span>
         )}
       </div>
     </li>
   );
 };
 
-const Dropdown = ({ options, onSelect, highlightedIndex, setHighlightedIndex }) =>
+const Dropdown = ({ options, onSelect, highlightedIndex, setHighlightedIndex, isDark }) =>
   options.length > 0 ? (
     <div
       style={{
         position: 'absolute',
         left: 0, right: 0, top: '100%',
         marginTop: 4,
-        backgroundColor: '#fff',
+        backgroundColor: isDark ? '#111321' : '#fff',
         borderRadius: 16,
-        boxShadow: '0 4px 16px rgba(0,0,0,0.14)',
+        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 16px rgba(0,0,0,0.14)',
         zIndex: 50,
         maxHeight: 340,
         overflowY: 'auto',
+        border: isDark ? '1px solid #1e293b' : 'none',
       }}
     >
       <ul style={{ padding: '4px 0', margin: 0, listStyle: 'none' }}>
@@ -58,6 +61,7 @@ const Dropdown = ({ options, onSelect, highlightedIndex, setHighlightedIndex }) 
             onSelect={onSelect}
             isHighlighted={i === highlightedIndex}
             onHover={() => setHighlightedIndex(i)}
+            isDark={isDark}
           />
         ))}
       </ul>
@@ -162,6 +166,20 @@ const Dashboard = () => {
   const [highlightedIndex1, setHighlightedIndex1] = useState(-1);
   const [highlightedIndex2, setHighlightedIndex2] = useState(-1);
 
+  const [isDark, setIsDark] = useState(() => {
+    return localStorage.getItem('theme') === 'dark';
+  });
+
+  useEffect(() => {
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [isDark]);
+
   const debounce1 = useRef(null);
   const debounce2 = useRef(null);
   const wrap1 = useRef(null);
@@ -237,6 +255,22 @@ const Dashboard = () => {
     setFocused2(false); 
     input2Ref.current?.blur();
   }, []);
+
+  const handleClear1 = (e) => {
+    e.stopPropagation();
+    setQuery1('');
+    setLoc1('');
+    setOptions1([]);
+    input1Ref.current?.focus();
+  };
+
+  const handleClear2 = (e) => {
+    e.stopPropagation();
+    setQuery2('');
+    setLoc2('');
+    setOptions2([]);
+    input2Ref.current?.focus();
+  };
 
   useEffect(() => { setHighlightedIndex1(-1); }, [options1]);
   useEffect(() => { setHighlightedIndex2(-1); }, [options2]);
@@ -357,6 +391,28 @@ const Dashboard = () => {
           >
             I am travelling
           </a>
+          <button
+            onClick={() => setIsDark(!isDark)}
+            className="dash-theme-toggle"
+            aria-label="Toggle Theme"
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: isDark ? '#fff' : '#111',
+              padding: '6px',
+              borderRadius: '50%',
+              transition: 'background-color 0.15s',
+              marginLeft: '8px',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = isDark ? '#1e293b' : '#f1f5f9')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            {isDark ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
         </div>
       </nav>
 
@@ -383,12 +439,24 @@ const Dashboard = () => {
                 onKeyDown={handleKeyDown1}
               />
             </div>
+            {query1 && (
+              <button
+                type="button"
+                className="dash-search-clear"
+                onClick={handleClear1}
+                title="Clear location"
+                aria-label="Clear location"
+              >
+                <X size={18} />
+              </button>
+            )}
             {focused1 && (
               <Dropdown
                 options={options1}
                 onSelect={select1}
                 highlightedIndex={highlightedIndex1}
                 setHighlightedIndex={setHighlightedIndex1}
+                isDark={isDark}
               />
             )}
           </div>
@@ -422,12 +490,24 @@ const Dashboard = () => {
                 onKeyDown={handleKeyDown2}
               />
             </div>
+            {query2 && (
+              <button
+                type="button"
+                className="dash-search-clear"
+                onClick={handleClear2}
+                title="Clear location"
+                aria-label="Clear location"
+              >
+                <X size={18} />
+              </button>
+            )}
             {focused2 && (
               <Dropdown
                 options={options2}
                 onSelect={select2}
                 highlightedIndex={highlightedIndex2}
                 setHighlightedIndex={setHighlightedIndex2}
+                isDark={isDark}
               />
             )}
           </div>
@@ -440,8 +520,8 @@ const Dashboard = () => {
             <div className="field-input" style={{ cursor: 'pointer', position: 'relative' }} onClick={() => setShowCalendar(prev => !prev)}>
               <span className="field-label">Meeting Time</span>
               <div className="field-placeholder" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 6, width: '100%' }}>
-                <span style={{ color: '#1e293b', fontWeight: 500 }}>{formatSchedule()}</span>
-                <ChevronDown size={14} style={{ color: '#aaa', marginLeft: 'auto' }} />
+                <span style={{ color: isDark ? '#ffffff' : '#1e293b', fontWeight: 500 }}>{formatSchedule()}</span>
+                <ChevronDown size={14} style={{ color: isDark ? '#cbd5e1' : '#aaa', marginLeft: 'auto' }} />
               </div>
             </div>
             {showCalendar && (

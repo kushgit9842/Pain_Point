@@ -216,6 +216,24 @@
   font-style: normal;
   user-select: none;
 }
+.dash-search-clear {
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
+  color: #94a3b8;
+  border-radius: 50%;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+  margin: 0;
+}
+.dash-search-clear:hover {
+  background-color: #cbd5e1;
+  color: #475569;
+}
 .dash-search-schedule {
   flex: 1;
   display: flex;
@@ -1044,5 +1062,213 @@
 .rec-action-link.web:hover {
   background: #e2e8f0;
   transform: translateY(-2px);
+}
+
+/* ============================================
+   DARK MODE
+   ============================================ */
+html.dark, html.dark body {
+  background-color: #0b0c10;
+  color: #fff;
+}
+.dark .dashboard-page {
+  background: #0b0c10;
+}
+.dark .dash-nav {
+  background: #0f111a;
+  border-bottom: 1px solid #1e293b;
+}
+.dark .dash-logo, .dark .dash-nav-link {
+  color: #fff;
+}
+.dark .dash-nav-link.active {
+  color: #3b82f6;
+}
+.dark .dash-nav-link.active::after {
+  background: #3b82f6;
+}
+.dark .dash-hero {
+  background: #0b0c10;
+}
+.dark .dash-hero h1 {
+  color: #fff;
+}
+.dark .dash-hero h1 span {
+  color: #3b82f6;
+}
+.dark .dash-hero p {
+  color: #94a3b8;
+}
+.dark .dash-search {
+  background: #111321;
+  border-color: #1e293b;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+.dark .dash-search-field, .dark .dash-search-schedule {
+  background: #1a1c2e;
+}
+.dark .dash-search-field .field-icon, .dark .dash-search-schedule .field-icon {
+  color: #3b82f6;
+}
+.dark .field-input-text {
+  color: #fff;
+}
+.dark .field-input-text::placeholder {
+  color: #555c70;
+}
+.dark .dash-search-field .field-label, .dark .dash-search-schedule .field-label {
+  color: #64748b;
+}
+.dark .dash-search-swap .swap-icon {
+  color: #64748b;
+}
+.dark .dash-pills-section {
+  background: #0b0c10;
+}
+.dark .dash-pills-segment {
+  background: #111321;
+}
+.dark .dash-pill-seg {
+  color: #cbd5e1;
+}
+.dark .dash-pill-seg.active {
+  background: #1a1c2e;
+  color: #60a5fa;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.dark .dash-pill-venue {
+  background: #111321;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+.dark .dash-pill-venue:hover {
+  border-color: #475569;
+  background: #1a1c2e;
+}
+.dark .dash-pill-venue.active {
+  border-color: #3b82f6;
+  color: #3b82f6;
+  background: #172554;
+}
+.dark .dash-search-clear {
+  color: #64748b;
+}
+.dark .dash-search-clear:hover {
+  background-color: #334155;
+  color: #cbd5e1;
+}
+.dark .dash-picks {
+  background: #0b0c10;
+}
+.dark .dash-picks-header h2 {
+  color: #fff;
+}
+.dark .dash-picks-header a {
+  color: #3b82f6;
+}
+.dark .dash-picks-underline {
+  background: #3b82f6;
+}
+.dark .dash-picks-sub {
+  color: #64748b;
+}
+.dark .dash-how {
+  background: #0b0c10;
+}
+.dark .dash-how-visual {
+  background: #111321;
+}
+.dark .dash-diagram-card {
+  background: #1a1c2e;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.dark .dash-diagram-sub {
+  color: #64748b;
+}
+.dark .dash-diagram-label.success {
+  color: #60a5fa;
+}
+.dark .dash-how-content h2 {
+  color: #fff;
+}
+.dark .dash-how-content h2 span {
+  color: #3b82f6;
+}
+.dark .dash-feature h4 {
+  color: #fff;
+}
+.dark .dash-feature p {
+  color: #64748b;
+}
+.dark .dash-feature-icon {
+  background: #172554;
+  color: #3b82f6;
+}
+.dark .dash-how-tab {
+  color: #64748b;
+}
+.dark .dash-how-tab.active {
+  color: #3b82f6;
+  border-bottom-color: #3b82f6;
+}
+.dark .dash-how-tab-dot {
+  background: #334155;
+}
+.dark .dash-how-tab.active .dash-how-tab-dot {
+  background: #3b82f6;
+}
+.dark .dash-cal-popup {
+  background: #111321;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  border: 1px solid #1e293b;
+}
+.dark .dash-cal-title {
+  color: #fff;
+}
+.dark .dash-cal-day {
+  color: #fff;
+}
+.dark .dash-cal-day:hover:not(.faded) {
+  background: #1a1c2e;
+}
+.dark .dash-cal-day.faded {
+  color: #475569;
+}
+.dark .dash-cal-day.selected {
+  background: #3b82f6;
+}
+.dark .dash-cal-footer {
+  border-top-color: #1e293b;
+}
+.dark .dash-cal-time-input {
+  border-color: #334155;
+  background: #1a1c2e;
+  color: #fff;
+}
+.dark .dash-cal-ampm {
+  background: #1e293b;
+}
+.dark .dash-cal-ampm button {
+  color: #64748b;
+}
+.dark .dash-cal-ampm button.active {
+  background: #334155;
+  color: #fff;
+}
+.dark .dash-footer {
+  border-top-color: #1e293b;
+  background: #0b0c10;
+}
+.dark .dash-footer-logo {
+  color: #fff;
+}
+.dark .dash-footer-links a {
+  color: #64748b;
+}
+.dark .dash-theme-toggle {
+  color: #fff;
+}
+.dark .dash-theme-toggle:hover {
+  background-color: #1e293b;
 }
 

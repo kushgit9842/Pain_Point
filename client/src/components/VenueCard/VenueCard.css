@@ -543,3 +543,89 @@
 .skeleton-line--long {
   width: 85%;
 }
+
+/* ============================================
+   DARK MODE
+   ============================================ */
+.dark .venue-card {
+  background: #111321;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+.dark .venue-card:hover {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+  background: #161928;
+}
+.dark .venue-card__name {
+  color: #f8fafc;
+}
+.dark .venue-card__rating-score {
+  color: #f8fafc;
+}
+.dark .venue-card__rating-count {
+  color: #94a3b8;
+}
+.dark .venue-card__more-btn {
+  color: #cbd5e1;
+}
+.dark .venue-card__more-btn:hover {
+  background-color: #1e2235;
+}
+.dark .venue-card__dropdown {
+  background: #111321;
+  border-color: #334155;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+.dark .venue-card__dropdown-item {
+  color: #cbd5e1;
+}
+.dark .venue-card__dropdown-item:hover {
+  background-color: #1e2235;
+}
+.dark .venue-card__dropdown-item:not(:last-child) {
+  border-bottom-color: #1e2235;
+}
+.dark .venue-card__dropdown-icon {
+  color: #94a3b8;
+}
+.dark .venue-card__photo-wrapper {
+  background: #1e2235;
+}
+.dark .venue-card__review-text {
+  color: #cbd5e1;
+}
+.dark .venue-card__review-more-link {
+  background: #111321;
+  box-shadow: -10px 0 10px #111321;
+  color: #60a5fa;
+}
+.dark .venue-card:hover .venue-card__review-more-link {
+  background: #161928;
+  box-shadow: -10px 0 10px #161928;
+}
+.dark .venue-card__review-hide-link {
+  color: #60a5fa;
+}
+.dark .venue-card__travel {
+  background: #1e2235;
+}
+.dark .venue-card__travel-label {
+  color: #94a3b8;
+}
+.dark .venue-card__travel-value {
+  color: #60a5fa;
+}
+.dark .venue-card__travel-pipe {
+  color: #475569;
+}
+.dark .venue-card__travel-separator {
+  background: #475569;
+}
+.dark .venue-card__btn--outline {
+  background: #111321;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+.dark .venue-card__btn--outline:hover {
+  background: #1e2235;
+  border-color: #475569;
+}

@@ -24,7 +24,9 @@ const VenueResultsSidebar = ({
   searchRadius,
   onSearchRadiusChange,
   timeDifferenceMargin,
-  onTimeDifferenceMarginChange
+  onTimeDifferenceMarginChange,
+  isDark,
+  onToggleDark
 }) => {
   const listContainerRef = useRef(null);
 
@@ -48,14 +50,14 @@ const VenueResultsSidebar = ({
           width: '30vw',
           minWidth: '370px',
           maxWidth: '550px',
-          background: 'white',
-          borderRight: '1px solid #e2e8f0',
+          background: isDark ? '#0c0e17' : 'white',
+          borderRight: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
           transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
           transition: 'transform 0.3s ease',
           zIndex: 9999,
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '4px 0 12px rgba(0,0,0,0.08)',
+          boxShadow: isDark ? '4px 0 20px rgba(0,0,0,0.5)' : '4px 0 12px rgba(0,0,0,0.08)',
           isolation: 'isolate'
         }}
       >
@@ -63,6 +65,8 @@ const VenueResultsSidebar = ({
         <SidebarHeader 
           totalResults={totalResults} 
           onToggle={onToggle} 
+          isDark={isDark}
+          onToggleDark={onToggleDark}
         />
 
         {/* Filter Controls */}
@@ -73,6 +77,7 @@ const VenueResultsSidebar = ({
           onSearchRadiusChange={onSearchRadiusChange}
           timeDifferenceMargin={timeDifferenceMargin}
           onTimeDifferenceMarginChange={onTimeDifferenceMarginChange}
+          isDark={isDark}
         />
 
         {/* Venue List */}
@@ -158,7 +163,7 @@ const VenueResultsSidebar = ({
             <div style={{
               marginTop: '20px',
               paddingTop: '20px',
-              borderTop: '1px solid #e2e8f0',
+              borderTop: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center'
@@ -167,9 +172,9 @@ const VenueResultsSidebar = ({
                 onClick={() => onPageChange(currentPage - 1)}
                 disabled={currentPage === 1}
                 style={{
-                  background: currentPage === 1 ? '#f1f5f9' : 'white',
-                  color: currentPage === 1 ? '#94a3b8' : '#4F46E5',
-                  border: '1px solid #e2e8f0',
+                  background: currentPage === 1 ? (isDark ? '#111321' : '#f1f5f9') : (isDark ? '#161928' : 'white'),
+                  color: currentPage === 1 ? (isDark ? '#475569' : '#94a3b8') : '#4F46E5',
+                  border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
                   borderRadius: '8px',
                   padding: '6px 12px',
                   fontSize: '13px',
@@ -185,7 +190,7 @@ const VenueResultsSidebar = ({
                 <ChevronLeft size={16} /> Prev
               </button>
 
-              <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
+              <span style={{ fontSize: '13px', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
                 Page {currentPage} of {totalPages}
               </span>
 
@@ -193,9 +198,9 @@ const VenueResultsSidebar = ({
                 onClick={() => onPageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 style={{
-                  background: currentPage === totalPages ? '#f1f5f9' : 'white',
-                  color: currentPage === totalPages ? '#94a3b8' : '#4F46E5',
-                  border: '1px solid #e2e8f0',
+                  background: currentPage === totalPages ? (isDark ? '#111321' : '#f1f5f9') : (isDark ? '#161928' : 'white'),
+                  color: currentPage === totalPages ? (isDark ? '#475569' : '#94a3b8') : '#4F46E5',
+                  border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
                   borderRadius: '8px',
                   padding: '6px 12px',
                   fontSize: '13px',
