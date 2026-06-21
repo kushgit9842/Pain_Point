@@ -142,6 +142,8 @@ const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeM
   )
 }
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -217,7 +219,7 @@ const Dashboard = () => {
     if (!input || input.length < 2) { setOptions([]); return; }
     try {
       const res = await fetch(
-        `http://localhost:8080/api/autocomplete?input=${encodeURIComponent(input)}`
+        `${API_BASE_URL}/api/autocomplete?input=${encodeURIComponent(input)}`
       );
       if (res.ok) {
         const json = await res.json();

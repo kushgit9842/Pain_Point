@@ -21,6 +21,8 @@ import "./MapOverlay.css";
 import { customMapStyle } from "./placeCard/mapStyles";
 
 // Main App component
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+
 const App = (props) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -782,7 +784,7 @@ const App = (props) => {
       }
 
       const response = await fetch(
-        "http://localhost:8080/api/find_midway_restaurant",
+        `${API_BASE_URL}/api/find_midway_restaurant`,
         {
           method: "POST",
           headers: {
@@ -808,7 +810,7 @@ const App = (props) => {
       console.error("Fetch error:", err);
       if (err instanceof TypeError && err.message === "Failed to fetch") {
         setError(
-          "Failed to connect to the server. Please ensure the backend is running and accessible at http://localhost:8080."
+          `Failed to connect to the server. Please ensure the backend is running and accessible at ${API_BASE_URL}.`
         );
       } else {
         setError(
@@ -843,7 +845,7 @@ const App = (props) => {
       };
 
       const response = await fetch(
-        "http://localhost:8080/api/generate_invitation",
+        `${API_BASE_URL}/api/generate_invitation`,
         {
           method: "POST",
           headers: {

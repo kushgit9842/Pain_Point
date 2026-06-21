@@ -15,7 +15,11 @@ const PORT = process.env.PORT || 8080; // Use port 5000 or an environment variab
 const _dirname = path.resolve();
 
 // Middleware
-app.use(cors()); // Enable CORS for all routes
+app.use(cors({
+  origin: process.env.FRONTEND_URL || '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+})); // Enable CORS for all routes
 app.use(express.json()); // Enable parsing of JSON request bodies
 
 // --- Configuration (IMPORTANT: Replace with your actual API Keys) ---
@@ -590,14 +594,14 @@ app.post("/api/generate_invitation", async (req, res) => {
   }
 });
 
-//make ready for deployment
-if(process.env.NODE_ENV === "production"){
-  app.use(express.static(path.join(_dirname, "../client/dist")));
+// Health check route for Render
+app.get("/", (req, res) => {
+  res.status(200).send("Backend is running and healthy.");
+});
 
-  app.get("*", (req, res) => {
-    res.sendFile(path.join(_dirname, "../client/dist/index.html"));
-  });
-}
+app.get("/health", (req, res) => {
+  res.status(200).send("OK");
+});
 
 // Start the server
 app.listen(PORT, () => {

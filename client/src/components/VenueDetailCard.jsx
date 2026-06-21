@@ -40,7 +40,8 @@ const VenueDetailCard = ({ venue, onClose }) => {
   };
 
   const getPhotoUrl = (ref) => {
-    return `http://localhost:8080/api/place_photo?photoreference=${ref}&maxwidth=800`;
+    const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+    return `${API_BASE_URL}/api/place_photo?photoreference=${ref}&maxwidth=800`;
   };
 
   return (
