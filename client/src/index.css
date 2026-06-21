@@ -544,6 +544,14 @@ button:focus-visible {
   background: #94a3b8;
 }
 
+/* Mobile: sidebar takes full width */
+@media (max-width: 640px) {
+  .venue-results-sidebar {
+    min-width: 0 !important;
+    width: 100vw !important;
+  }
+}
+
 .venue-card-sidebar:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;

@@ -1063,7 +1063,7 @@ const App = (props) => {
 
       {/* Modal/Detail Overlays */}
       {isDetailedView && (
-        <div style={{ position: "fixed", top: "24px", left: "calc(30vw + 24px)", zIndex: 10000 }}>
+        <div style={{ position: "fixed", top: "24px", left: "calc(min(30vw, 550px) + 24px)", zIndex: 10000 }}>
           <button
             onClick={() => {
               console.log('Resetting view');

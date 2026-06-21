@@ -44,26 +44,36 @@ const VenueDetailCard = ({ venue, onClose }) => {
     return `${API_BASE_URL}/api/place_photo?photoreference=${ref}&maxwidth=800`;
   };
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 640;
+
   return (
     <div 
-      className="fixed top-0 bottom-0 z-[10005] flex pointer-events-none"
+      className="venue-detail-card-wrapper"
       style={{
-        left: 'clamp(370px, 30vw, 550px)',
+        position: 'fixed',
+        left: isMobile ? 0 : 'clamp(320px, 30vw, 550px)',
+        top: isMobile ? 'auto' : 0,
+        bottom: 0,
+        right: isMobile ? 0 : 'auto',
         zIndex: 10005,
-        pointerEvents: 'none'
+        display: 'flex',
+        pointerEvents: 'none',
+        flexDirection: 'column'
       }}
     >
       {/* Card Content */}
       <div 
-        className="relative h-full bg-white shadow-2xl flex flex-col pointer-events-auto animate-slide-in-right"
+        className="relative bg-white shadow-2xl flex flex-col pointer-events-auto animate-slide-in-right"
         style={{
-          width: '500px',
-          height: '100%',
+          width: isMobile ? '100vw' : '500px',
+          height: isMobile ? '80vh' : '100%',
+          borderRadius: isMobile ? '24px 24px 0 0' : 0,
           backgroundColor: 'white',
-          boxShadow: '8px 0 24px rgba(0, 0, 0, 0.12)',
+          boxShadow: isMobile ? '0 -8px 32px rgba(0,0,0,0.18)' : '8px 0 24px rgba(0, 0, 0, 0.12)',
           display: 'flex',
           flexDirection: 'column',
-          borderLeft: '1px solid #e2e8f0'
+          borderLeft: isMobile ? 'none' : '1px solid #e2e8f0',
+          borderTop: isMobile ? '1px solid #e2e8f0' : 'none'
         }}
       >
         {/* Header */}
@@ -275,6 +285,15 @@ const VenueDetailCard = ({ venue, onClose }) => {
         }
         .animate-slide-in-right {
           animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slide-in-bottom {
+          from { transform: translateY(100%); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        @media (max-width: 640px) {
+          .venue-detail-card-wrapper .animate-slide-in-right {
+            animation: slide-in-bottom 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          }
         }
         .hide-scrollbar::-webkit-scrollbar {
           display: none;

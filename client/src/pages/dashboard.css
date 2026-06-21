@@ -1272,3 +1272,161 @@ html.dark, html.dark body {
   background-color: #1e293b;
 }
 
+/* ============================================
+   MOBILE RESPONSIVE STYLES
+   ============================================ */
+
+* { box-sizing: border-box; }
+
+/* ─── Tablet (≤ 900px) ─── */
+@media (max-width: 900px) {
+  .dash-nav { padding: 12px 24px; }
+  .dash-nav-right { gap: 16px; }
+
+  .dash-search {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 10px;
+  }
+  .dash-search-field,
+  .dash-search-schedule {
+    flex: 1 1 calc(50% - 30px);
+    min-width: 0;
+    height: 54px;
+    padding: 0 16px;
+  }
+  .dash-search-btn {
+    flex: 1 1 100%;
+    height: 52px;
+    font-size: 15px;
+  }
+  .dash-how {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+
+/* ─── Mobile (≤ 640px) ─── */
+@media (max-width: 640px) {
+
+  /* Navbar */
+  .dash-nav {
+    padding: 10px 16px;
+    grid-template-columns: auto 1fr auto;
+  }
+  .dash-nav-left { display: none; }
+  .dash-nav-right { gap: 8px; }
+  .dash-nav-right .dash-nav-link { display: none; }
+  .dash-logo { font-size: 22px; }
+
+  /* Hero */
+  .dash-hero { padding: 36px 16px 24px; }
+  .dash-hero h1 { font-size: 30px; letter-spacing: -0.5px; }
+  .dash-hero p { font-size: 14px; margin-bottom: 24px; }
+
+  /* Search Bar — vertical stack */
+  .dash-search {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 100%;
+    padding: 10px;
+    gap: 8px;
+    border-radius: 20px;
+  }
+  .dash-search-field,
+  .dash-search-schedule {
+    flex: none;
+    width: 100%;
+    height: 56px;
+    padding: 0 16px;
+    border-radius: 14px;
+  }
+  .dash-search-swap { display: none; }
+  .dash-search-btn {
+    width: 100%;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+
+  /* Calendar popup */
+  .dash-cal-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100vw - 32px);
+    max-width: 340px;
+    right: auto;
+    z-index: 1000;
+  }
+
+  /* Filter Pills */
+  .dash-pills-section {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 16px 24px;
+    gap: 10px;
+  }
+  .dash-pills-segment {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 4px;
+    border-radius: 14px;
+    gap: 4px;
+  }
+  .dash-pill-seg {
+    padding: 8px 4px;
+    font-size: 11px;
+    gap: 4px;
+    justify-content: center;
+  }
+  .dash-pill-seg svg { width: 14px; height: 14px; }
+  .dash-pills-venues {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .dash-pill-venue {
+    padding: 8px 4px;
+    font-size: 11px;
+    gap: 3px;
+    justify-content: center;
+    border-radius: 12px;
+    flex-direction: column;
+    text-align: center;
+  }
+  .dash-pill-venue svg { width: 14px; height: 14px; }
+
+  /* Editor's Picks */
+  .dash-picks { padding: 40px 16px; }
+  .dash-picks-header h2 { font-size: 22px; }
+  .dash-cards-top { grid-template-columns: 1fr; gap: 12px; }
+  .dash-card-large { height: 220px; }
+  .dash-cards-bottom { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dash-card-small { height: 150px; }
+  .dash-cards-bottom .dash-card:last-child { grid-column: 1 / -1; }
+
+  /* How It Works */
+  .dash-how { padding: 32px 16px 48px; grid-template-columns: 1fr; gap: 32px; }
+  .dash-how-content h2 { font-size: 26px; margin-bottom: 20px; }
+  .dash-how-diagrams { grid-template-columns: 1fr 1fr; }
+
+  /* CTA */
+  .dash-cta { margin: 0 16px 40px; padding: 36px 20px; border-radius: 20px; }
+  .dash-cta h2 { font-size: 24px; }
+  .dash-cta p { font-size: 14px; }
+  .dash-cta-buttons { flex-direction: column; gap: 10px; }
+  .dash-cta-primary, .dash-cta-secondary { width: 100%; padding: 14px 20px; }
+
+  /* Footer */
+  .dash-footer { flex-direction: column; gap: 16px; text-align: center; padding: 24px 16px; }
+  .dash-footer-links { flex-wrap: wrap; justify-content: center; gap: 16px; }
+}
+
+/* ─── Very small phones (≤ 375px) ─── */
+@media (max-width: 375px) {
+  .dash-hero h1 { font-size: 24px; }
+  .dash-pills-segment { grid-template-columns: repeat(2, 1fr); }
+  .dash-pills-venues { grid-template-columns: repeat(3, 1fr); }
+}

@@ -47,9 +47,8 @@ const VenueResultsSidebar = ({
           left: 0,
           top: 0,
           bottom: 0,
-          width: '30vw',
-          minWidth: '370px',
-          maxWidth: '550px',
+          width: 'min(30vw, 550px)',
+          minWidth: '320px',
           background: isDark ? '#0c0e17' : 'white',
           borderRight: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
           transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
@@ -61,6 +60,7 @@ const VenueResultsSidebar = ({
           isolation: 'isolate'
         }}
       >
+
         {/* Header */}
         <SidebarHeader 
           totalResults={totalResults} 
