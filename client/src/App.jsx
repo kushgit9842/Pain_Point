@@ -618,6 +618,28 @@ const App = (props) => {
       }
     });
 
+    if (window.innerWidth <= 640) {
+      const infoWindow = new window.google.maps.InfoWindow();
+      const imageUrl = selected.photo_references && selected.photo_references.length > 0
+        ? `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=${selected.photo_references[0]}&key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}`
+        : "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80";
+
+      const content = `
+        <div style="max-width: 200px; font-family: 'Inter', sans-serif; overflow: hidden;">
+          <img src="${imageUrl}" alt="${selected.name}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 8px;" />
+          <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${selected.name}</h3>
+          <p style="margin: 0 0 4px 0; font-size: 12px; color: #4B5563; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${selected.address || ""}</p>
+          ${selected.rating ? `<div style="display: flex; align-items: center; gap: 4px;"><span style="color: #F59E0B; font-size: 12px;">★</span><span style="font-size: 12px; font-weight: 500; color: #374151;">${selected.rating}</span></div>` : ""}
+        </div>
+      `;
+      infoWindow.setContent(content);
+      infoWindow.open({
+        anchor: selectedMarker,
+        map,
+        shouldFocus: false,
+      });
+    }
+
     newMarkers.push(loc1Marker, loc2Marker, selectedMarker);
     setMarkers(newMarkers);
     map.setCenter({ lat: selected.lat, lng: selected.lon });
