@@ -461,7 +461,14 @@ const App = (props) => {
       console.log("Restaurant Data:", restaurant);
 
       marker.addListener("click", () => {
-        // console.log("Restaurant Data:", restaurant);
+        // Open the info window (name card) so mobile users can see it
+        infoWindow.open({
+          anchor: marker,
+          map,
+          shouldFocus: false,
+        });
+        
+        // Also enter detailed view
         setDetailedPlaceId(restaurant.place_id);
         setIsDetailedView(true);
       });
@@ -1079,17 +1086,6 @@ const App = (props) => {
             Back to all venues
           </button>
         </div>
-      )}
-
-      {/* Venue Detail Card Overlay */}
-      {isDetailedView && detailedPlaceId && (
-        <VenueDetailCard
-          venue={midwayRestaurants.find((v) => v.place_id === detailedPlaceId)}
-          onClose={() => {
-            setIsDetailedView(false);
-            setDetailedPlaceId(null);
-          }}
-        />
       )}
 
       {/* Mobile Map/List Toggle */}
