@@ -1344,11 +1344,10 @@ html.dark, html.dark body {
   .dash-search-swap { display: none; }
   .dash-search-btn {
     width: 100%;
-    height: 80px;
+    height: 56px;
     border-radius: 14px;
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
+    font-size: 16px;
+    font-weight: 700;
   }
 
   /* Calendar popup */
