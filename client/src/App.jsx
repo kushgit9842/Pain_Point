@@ -1082,10 +1082,32 @@ const App = (props) => {
       )}
 
       {/* Mobile Map/List Toggle */}
-      <div className="sm:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[10006]">
+      <div 
+        className="mobile-toggle-btn"
+        style={{
+          position: 'fixed',
+          bottom: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 10006,
+        }}
+      >
         <button
           onClick={() => setMobileViewMode(prev => prev === 'list' ? 'map' : 'list')}
-          className="bg-indigo-600 text-white px-6 py-3 rounded-full font-bold shadow-xl flex items-center gap-2 border-2 border-white transition-transform active:scale-95"
+          style={{
+            background: '#4f46e5',
+            color: 'white',
+            padding: '12px 24px',
+            borderRadius: '9999px',
+            fontWeight: 'bold',
+            fontSize: '16px',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            border: '2px solid white',
+            cursor: 'pointer'
+          }}
         >
           {mobileViewMode === 'list' ? (
             <><span>🗺️</span> Map View</>
@@ -1094,6 +1116,11 @@ const App = (props) => {
           )}
         </button>
       </div>
+      <style>{`
+        @media (min-width: 768px) {
+          .mobile-toggle-btn { display: none !important; }
+        }
+      `}</style>
     </div>
   );
 };
