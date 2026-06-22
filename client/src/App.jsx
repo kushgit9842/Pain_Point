@@ -1081,6 +1081,17 @@ const App = (props) => {
         </div>
       )}
 
+      {/* Venue Detail Card Overlay */}
+      {isDetailedView && detailedPlaceId && (
+        <VenueDetailCard
+          venue={midwayRestaurants.find((v) => v.place_id === detailedPlaceId)}
+          onClose={() => {
+            setIsDetailedView(false);
+            setDetailedPlaceId(null);
+          }}
+        />
+      )}
+
       {/* Mobile Map/List Toggle */}
       <div 
         className="mobile-toggle-btn"
