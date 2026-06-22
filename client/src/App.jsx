@@ -433,7 +433,7 @@ const App = (props) => {
       //   setHoveredVenueId(null);
       // });    
 
-      marker.addListener("mouseover", () => {
+      const setInfoWindowContent = () => {
         const imageUrl = restaurant.photo_references && restaurant.photo_references.length > 0
           ? `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=${restaurant.photo_references[0]}&key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}`
           : "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80"; // fallback if no photo exists
@@ -447,6 +447,10 @@ const App = (props) => {
           </div>
         `;
         infoWindow.setContent(content);
+      };
+
+      marker.addListener("mouseover", () => {
+        setInfoWindowContent();
         infoWindow.open({
           anchor: marker,
           map,
@@ -462,6 +466,7 @@ const App = (props) => {
 
       marker.addListener("click", () => {
         // Open the info window (name card) so mobile users can see it
+        setInfoWindowContent();
         infoWindow.open({
           anchor: marker,
           map,
