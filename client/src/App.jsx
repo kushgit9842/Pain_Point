@@ -108,6 +108,7 @@ const App = (props) => {
   // Sidebar state
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [hoveredVenueId, setHoveredVenueId] = useState(null);
+  const [mobileViewMode, setMobileViewMode] = useState('list'); // 'list' | 'map'
 
   // Custom Map Controls State
   const [mapType, setMapType] = useState('roadmap');
@@ -966,7 +967,7 @@ const App = (props) => {
         {(midwayRestaurants.length > 0 || loading) && (
           <VenueResultsSidebar
             venues={currentItems}
-            isOpen={isSidebarOpen}
+            isOpen={isSidebarOpen && mobileViewMode === 'list'}
             onToggle={() => navigate('/dashboard', {
               state: {
                 loc1: location1,
@@ -1079,6 +1080,20 @@ const App = (props) => {
           </button>
         </div>
       )}
+
+      {/* Mobile Map/List Toggle */}
+      <div className="sm:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[10006]">
+        <button
+          onClick={() => setMobileViewMode(prev => prev === 'list' ? 'map' : 'list')}
+          className="bg-indigo-600 text-white px-6 py-3 rounded-full font-bold shadow-xl flex items-center gap-2 border-2 border-white transition-transform active:scale-95"
+        >
+          {mobileViewMode === 'list' ? (
+            <><span>🗺️</span> Map View</>
+          ) : (
+            <><span>📋</span> List View</>
+          )}
+        </button>
+      </div>
     </div>
   );
 };
