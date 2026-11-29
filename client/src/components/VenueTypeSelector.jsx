@@ -7,6 +7,7 @@ const VenueTypeSelector = ({ selected, onSelect }) => {
     { id: 'bar', icon: '🍺', label: 'Bar' },
     { id: 'park', icon: '🌳', label: 'Park' },
     { id: 'gym', icon: '💪', label: 'Gym' },
+    { id: 'hotel', icon: '🏨', label: 'Hotel' },
   ];
 
   return (

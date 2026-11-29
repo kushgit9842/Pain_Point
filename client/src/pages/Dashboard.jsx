@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Car, Train, Coffee, UtensilsCrossed, Building2, Footprints, Bike, Beer, TreePine, Dumbbell,
+  Car, Train, Hotel, Coffee, UtensilsCrossed, Building2, Footprints, Bike, Beer, TreePine, Dumbbell,
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight,
   Clock, SlidersHorizontal, Calendar, Navigation, MapPin, X, Sun, Moon
 } from 'lucide-react';
@@ -580,6 +580,7 @@ const Dashboard = () => {
             { id: 'cafe', label: 'Cafe', Icon: Coffee },
             { id: 'bar', label: 'Bar', Icon: Beer },
             { id: 'park', label: 'Park', Icon: TreePine },
+            { id: 'hotel', label: 'Hotel', Icon: Hotel },
             { id: 'gym', label: 'Gym', Icon: Dumbbell },
           ].map(({ id, label, Icon }) => (
             <button
