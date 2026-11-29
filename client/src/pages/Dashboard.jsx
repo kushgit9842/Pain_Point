@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Car, Train, Hotel, Coffee, UtensilsCrossed, Building2, Footprints, Bike, Beer, TreePine, Dumbbell,
-  ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight,
-  Clock, SlidersHorizontal, Calendar, Navigation, MapPin, X, Sun, Moon
+  Car, Hotel, Coffee, UtensilsCrossed, Footprints, Bike, Beer, TreePine, Dumbbell,
+  ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight, Search,
+  Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon
 } from 'lucide-react';
 import './dashboard.css';
 
@@ -142,6 +142,21 @@ const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeM
   )
 }
 
+const VENUE_TYPES = [
+  { id: 'restaurant', label: 'Restaurant', Icon: UtensilsCrossed },
+  { id: 'cafe', label: 'Cafe', Icon: Coffee },
+  { id: 'bar', label: 'Bar', Icon: Beer },
+  { id: 'park', label: 'Park', Icon: TreePine },
+  { id: 'gym', label: 'Gym', Icon: Dumbbell },
+  { id: 'hotel', label: 'Hotel', Icon: Hotel },
+];
+
+const TRAVEL_MODES = [
+  { id: 'driving', label: 'Drive', Icon: Car },
+  { id: 'walking', label: 'Walk', Icon: Footprints },
+  { id: 'bicycling', label: 'Bike', Icon: Bike },
+];
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 const Dashboard = () => {
@@ -153,8 +168,7 @@ const Dashboard = () => {
 
   const [travelMode, setTravelMode] = useState(location.state?.travelMode || new URLSearchParams(location.search).get('travelMode') || 'driving');
   const [placeType, setPlaceType] = useState(location.state?.placeType || new URLSearchParams(location.search).get('placeType') || 'restaurant');
-  const [activeTab, setActiveTab] = useState('time');
-  const [activeNav, setActiveNav] = useState('meeting');
+  const [showError, setShowError] = useState(false);
   const [loc1, setLoc1] = useState(stateLoc1);
   const [loc2, setLoc2] = useState(stateLoc2);
 
@@ -335,273 +349,230 @@ const Dashboard = () => {
     navigate(`/venues?${params.toString()}`);
   };
 
-  const pills = [
-    { id: 'driving', label: 'Driving', icon: Car },
-    { id: 'transit', label: 'Transit', icon: Train },
-    { id: 'coffee', label: 'Coffee', icon: Coffee },
-    { id: 'dining', label: 'Dining', icon: UtensilsCrossed },
-    { id: 'coworking', label: 'Coworking', icon: Building2 },
+  const selectedVenue = VENUE_TYPES.find((v) => v.id === placeType);
+  const selectedTravel = TRAVEL_MODES.find((t) => t.id === travelMode);
+  const bothFilled = loc1.trim() && loc2.trim();
+
+  const onFind = () => {
+    if (!bothFilled) { setShowError(true); return; }
+    setShowError(false);
+    handleFindMidway();
+  };
+
+  const tryExample = () => {
+    const a = 'Indiranagar, Bengaluru, Karnataka, India';
+    const b = 'Koramangala, Bengaluru, Karnataka, India';
+    setQuery1(a); setLoc1(a); setQuery2(b); setLoc2(b);
+    setOptions1([]); setOptions2([]); setShowError(false);
+  };
+
+  const steps = [
+    { icon: MapPin, title: 'Enter two locations', desc: 'Type where you and your friend are starting from.' },
+    { icon: SlidersHorizontal, title: 'Pick a place type and how you travel', desc: 'Cafe, restaurant, bar, park, gym or hotel. By car, on foot or by bike.' },
+    { icon: Clock, title: 'Choose a fair spot', desc: 'We list places around the midpoint with the travel time for each of you.' },
   ];
 
-  const features = [
-    {
-      icon: Clock,
-      title: 'Time-Aware Routing',
-      desc: 'Aggregates real-time traffic telemetry and transit logistics for accurate synchronization.',
-    },
-    {
-      icon: SlidersHorizontal,
-      title: 'Vibe Filtering',
-      desc: 'Categorical classification of venues by professional utility and acoustic profile.',
-    },
-    {
-      icon: Calendar,
-      title: 'Instant Calendar Invite',
-      desc: 'Automated ICS generation and direct calendar integration for streamlined scheduling.',
-    },
-  ];
+  const scrollTo = (id) => (e) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <div className="dashboard-page">
       {/* ─── Navbar ─── */}
-      <nav className="dash-nav">
-        <div className="dash-nav-left">
-          <a href="#how" className="dash-nav-link">How it Works</a>
-        </div>
-        <div className="dash-nav-center">
-          <div className="dash-logo">Midway</div>
-        </div>
-        <div className="dash-nav-right">
-          <a 
-            href="#meeting" 
-            className={`dash-nav-link ${activeNav === 'meeting' ? 'active' : ''}`}
-            onClick={(e) => { e.preventDefault(); setActiveNav('meeting'); }}
-          >
-            We are meeting
-          </a>
-          <a 
-            href="#group" 
-            className={`dash-nav-link ${activeNav === 'group' ? 'active' : ''}`}
-            onClick={(e) => { e.preventDefault(); setActiveNav('group'); }}
-          >
-            Group Meet
-          </a>
-          <a 
-            href="#travelling" 
-            className={`dash-nav-link ${activeNav === 'travelling' ? 'active' : ''}`}
-            onClick={(e) => { e.preventDefault(); setActiveNav('travelling'); }}
-          >
-            I am travelling
-          </a>
+      <nav className="dash-nav2">
+        <a href="/dashboard" className="dash-logo">Midway</a>
+        <div className="dash-nav2-right">
+          <a href="#how" className="dash-nav-link" onClick={scrollTo('how')}>How it works</a>
+          <a href="#picks" className="dash-nav-link" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
           <button
             onClick={() => setIsDark(!isDark)}
-            className="dash-theme-toggle"
-            aria-label="Toggle Theme"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: isDark ? '#fff' : '#111',
-              padding: '6px',
-              borderRadius: '50%',
-              transition: 'background-color 0.15s',
-              marginLeft: '8px',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = isDark ? '#1e293b' : '#f1f5f9')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+            className="dash-theme-btn"
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Light mode' : 'Dark mode'}
           >
-            {isDark ? <Sun size={20} /> : <Moon size={20} />}
+            {isDark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
       </nav>
 
-      {/* ─── Hero ─── */}
-      <section className="dash-hero">
-        <h1>Find your perfect <span>midpoint</span>.</h1>
-        <p>Calculate the fairest and most convenient meeting location for everyone, based on real-time traffic and transit logistics.</p>
+      {/* ─── Hero + planner ─── */}
+      <section className="dash-hero2">
+        <h1>Find the fairest place to <span>meet up</span>.</h1>
+        <p>Enter where you are both starting. We suggest places that are about the same trip for each of you.</p>
 
-        {/* Search Bar */}
-        <div className="dash-search">
-          {/* Start Point A */}
-          <div className="dash-search-field" ref={wrap1} style={{ position: 'relative' }}>
-            <Navigation className="field-icon" size={18} />
-            <div className="field-input">
-              <span className="field-label">Your Location</span>
-              <input
-                ref={input1Ref}
-                className="field-input-text"
-                type="text"
-                placeholder="Address, City or Zip"
-                value={query1}
-                onChange={(e) => onSearch1(e.target.value)}
-                onFocus={() => { setFocused1(true); if (query1 === loc1) fetchSuggestions(query1, setOptions1); }}
-                onKeyDown={handleKeyDown1}
-              />
+        <div className="dash-plan">
+          {/* Step 1 */}
+          <div className="dash-step">
+            <div className="dash-step-head">
+              <span className="dash-step-num">1</span>
+              <h2>Where are you both starting?</h2>
+              <button type="button" className="dash-link-btn" onClick={tryExample}>Try an example</button>
             </div>
-            {query1 && (
+            <div className="dash-locs">
+              <div className={`dash-field ${showError && !loc1.trim() ? 'error' : ''}`} ref={wrap1}>
+                <Navigation className="dash-field-icon" size={18} />
+                <div className="dash-field-body">
+                  <label htmlFor="loc1">You</label>
+                  <input
+                    id="loc1"
+                    ref={input1Ref}
+                    type="text"
+                    autoComplete="off"
+                    placeholder="Your address, area or city"
+                    value={query1}
+                    onChange={(e) => { onSearch1(e.target.value); setShowError(false); }}
+                    onFocus={() => { setFocused1(true); if (query1 === loc1) fetchSuggestions(query1, setOptions1); }}
+                    onKeyDown={handleKeyDown1}
+                  />
+                </div>
+                {query1 && (
+                  <button type="button" className="dash-search-clear" onClick={handleClear1} title="Clear" aria-label="Clear your location">
+                    <X size={16} />
+                  </button>
+                )}
+                {focused1 && (
+                  <Dropdown options={options1} onSelect={select1} highlightedIndex={highlightedIndex1} setHighlightedIndex={setHighlightedIndex1} isDark={isDark} />
+                )}
+              </div>
+
               <button
                 type="button"
-                className="dash-search-clear"
-                onClick={handleClear1}
-                title="Clear location"
-                aria-label="Clear location"
+                className="dash-swap-btn"
+                title="Swap locations"
+                aria-label="Swap locations"
+                onClick={() => {
+                  const tq = query1; const tl = loc1;
+                  setQuery1(query2); setLoc1(loc2);
+                  setQuery2(tq); setLoc2(tl);
+                }}
               >
-                <X size={18} />
+                <ArrowRightLeft size={16} />
               </button>
-            )}
-            {focused1 && (
-              <Dropdown
-                options={options1}
-                onSelect={select1}
-                highlightedIndex={highlightedIndex1}
-                setHighlightedIndex={setHighlightedIndex1}
-                isDark={isDark}
-              />
-            )}
-          </div>
 
-          {/* Swap Button */}
-          <button 
-            className="dash-search-swap" 
-            title="Swap locations"
-            onClick={() => {
-              const tempQuery = query1; const tempLoc = loc1;
-              setQuery1(query2); setLoc1(loc2);
-              setQuery2(tempQuery); setLoc2(tempLoc);
-            }}
-          >
-            <span className="swap-icon">⇄</span>
-          </button>
-
-          {/* Start Point B */}
-          <div className="dash-search-field" ref={wrap2} style={{ position: 'relative' }}>
-            <MapPin className="field-icon" size={18} />
-            <div className="field-input">
-              <span className="field-label">Friend's Location</span>
-              <input
-                ref={input2Ref}
-                className="field-input-text"
-                type="text"
-                placeholder="Address, City or Zip"
-                value={query2}
-                onChange={(e) => onSearch2(e.target.value)}
-                onFocus={() => { setFocused2(true); if (query2 === loc2) fetchSuggestions(query2, setOptions2); }}
-                onKeyDown={handleKeyDown2}
-              />
-            </div>
-            {query2 && (
-              <button
-                type="button"
-                className="dash-search-clear"
-                onClick={handleClear2}
-                title="Clear location"
-                aria-label="Clear location"
-              >
-                <X size={18} />
-              </button>
-            )}
-            {focused2 && (
-              <Dropdown
-                options={options2}
-                onSelect={select2}
-                highlightedIndex={highlightedIndex2}
-                setHighlightedIndex={setHighlightedIndex2}
-                isDark={isDark}
-              />
-            )}
-          </div>
-
-          <div className="dash-search-divider" />
-
-          {/* Schedule */}
-          <div className="dash-search-schedule" ref={wrapSchedule} style={{ position: 'relative' }}>
-            <CalendarDays className="field-icon" size={18} />
-            <div className="field-input" style={{ cursor: 'pointer', position: 'relative' }} onClick={() => setShowCalendar(prev => !prev)}>
-              <span className="field-label">Meeting Time</span>
-              <div className="field-placeholder" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 6, width: '100%' }}>
-                <span style={{ color: isDark ? '#ffffff' : '#1e293b', fontWeight: 500 }}>{formatSchedule()}</span>
-                <ChevronDown size={14} style={{ color: isDark ? '#cbd5e1' : '#aaa', marginLeft: 'auto' }} />
+              <div className={`dash-field ${showError && !loc2.trim() ? 'error' : ''}`} ref={wrap2}>
+                <MapPin className="dash-field-icon" size={18} />
+                <div className="dash-field-body">
+                  <label htmlFor="loc2">Friend</label>
+                  <input
+                    id="loc2"
+                    ref={input2Ref}
+                    type="text"
+                    autoComplete="off"
+                    placeholder="Their address, area or city"
+                    value={query2}
+                    onChange={(e) => { onSearch2(e.target.value); setShowError(false); }}
+                    onFocus={() => { setFocused2(true); if (query2 === loc2) fetchSuggestions(query2, setOptions2); }}
+                    onKeyDown={handleKeyDown2}
+                  />
+                </div>
+                {query2 && (
+                  <button type="button" className="dash-search-clear" onClick={handleClear2} title="Clear" aria-label="Clear friend's location">
+                    <X size={16} />
+                  </button>
+                )}
+                {focused2 && (
+                  <Dropdown options={options2} onSelect={select2} highlightedIndex={highlightedIndex2} setHighlightedIndex={setHighlightedIndex2} isDark={isDark} />
+                )}
               </div>
             </div>
-            {showCalendar && (
-              <CalendarPopup 
-                date={scheduleDate} setDate={setScheduleDate}
-                timeHour={schedHour} setTimeHour={setSchedHour}
-                timeMin={schedMin} setTimeMin={setSchedMin}
-                amPm={schedAmPm} setAmPm={setSchedAmPm}
-                onClose={() => setShowCalendar(false)}
-              />
+            {showError && !bothFilled && (
+              <p className="dash-error" role="alert">Please choose both locations from the suggestions to continue.</p>
             )}
           </div>
 
-          {/* Find Midway Button */}
-          <button 
-            className="dash-search-btn" 
-            onClick={handleFindMidway}
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="12" fill="white"/>
-              <path d="M14.5 9.5L10.5 10.5L9.5 14.5L13.5 13.5L14.5 9.5Z" fill="#0052cc" />
-              <circle cx="12" cy="12" r="1" fill="white" />
-            </svg>
-            Find Midway
-          </button>
+          {/* Step 2 */}
+          <div className="dash-step">
+            <div className="dash-step-head">
+              <span className="dash-step-num">2</span>
+              <h2>What are you looking for?</h2>
+            </div>
+            <div className="dash-chips" role="radiogroup" aria-label="Place type">
+              {VENUE_TYPES.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={placeType === id}
+                  className={`dash-chip ${placeType === id ? 'active' : ''}`}
+                  onClick={() => setPlaceType(id)}
+                >
+                  <Icon size={18} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Step 3 */}
+          <div className="dash-step">
+            <div className="dash-step-head">
+              <span className="dash-step-num">3</span>
+              <h2>How and when are you travelling?</h2>
+            </div>
+            <div className="dash-how-row">
+              <div className="dash-seg" role="radiogroup" aria-label="Travel mode">
+                {TRAVEL_MODES.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={travelMode === id}
+                    className={`dash-seg-btn ${travelMode === id ? 'active' : ''}`}
+                    onClick={() => setTravelMode(id)}
+                  >
+                    <Icon size={16} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="dash-when" ref={wrapSchedule}>
+                <button type="button" className="dash-when-btn" onClick={() => setShowCalendar((p) => !p)} aria-expanded={showCalendar}>
+                  <CalendarDays size={18} />
+                  <span className="dash-when-text">
+                    <span className="dash-when-label">When</span>
+                    <span className="dash-when-value">{formatSchedule()}</span>
+                  </span>
+                  <ChevronDown size={14} />
+                </button>
+                {showCalendar && (
+                  <CalendarPopup
+                    date={scheduleDate} setDate={setScheduleDate}
+                    timeHour={schedHour} setTimeHour={setSchedHour}
+                    timeMin={schedMin} setTimeMin={setSchedMin}
+                    amPm={schedAmPm} setAmPm={setSchedAmPm}
+                    onClose={() => setShowCalendar(false)}
+                  />
+                )}
+              </div>
+            </div>
+            <p className="dash-hint">Driving times use expected traffic for the time you pick.</p>
+          </div>
+
+          {/* Submit */}
+          <div className="dash-submit">
+            <p className="dash-summary">
+              {bothFilled
+                ? <>Looking for <strong>{selectedVenue?.label.toLowerCase()}</strong> halfway between <strong>{query1.split(',')[0]}</strong> and <strong>{query2.split(',')[0]}</strong> by <strong>{selectedTravel?.label.toLowerCase()}</strong>.</>
+                : <>Add both locations to see {selectedVenue?.label.toLowerCase()} suggestions.</>}
+            </p>
+            <button type="button" className="dash-find-btn" onClick={onFind}>
+              <Search size={18} />
+              Find places halfway
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* ─── Filter Pills ─── */}
-      <div className="dash-pills-section">
-        {/* Part 1: Transport mode segmented control */}
-        <div className="dash-pills-segment">
-          {[
-            { id: 'driving', label: 'Driving', Icon: Car },
-            { id: 'walking', label: 'Walk', Icon: Footprints },
-            { id: 'bicycling', label: 'Bike', Icon: Bike },
-          ].map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              className={`dash-pill-seg ${travelMode === id ? 'active' : ''}`}
-              onClick={() => setTravelMode(id)}
-            >
-              <Icon size={16} />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Part 2: Venue category individual pills */}
-        <div className="dash-pills-venues">
-          {[
-            { id: 'restaurant', label: 'Restaurant', Icon: UtensilsCrossed },
-            { id: 'cafe', label: 'Cafe', Icon: Coffee },
-            { id: 'bar', label: 'Bar', Icon: Beer },
-            { id: 'park', label: 'Park', Icon: TreePine },
-            { id: 'hotel', label: 'Hotel', Icon: Hotel },
-            { id: 'gym', label: 'Gym', Icon: Dumbbell },
-          ].map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              className={`dash-pill-venue ${placeType === id ? 'active' : ''}`}
-              onClick={() => setPlaceType(id)}
-            >
-              <Icon size={16} />
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* ─── Editor's Picks ─── */}
-      <section className="dash-picks">
+      <section className="dash-picks" id="picks">
         <div className="dash-picks-header">
           <h2>Editor&apos;s Picks</h2>
           <a href="/editors-recommendation">View all locations <ArrowRight size={16} /></a>
         </div>
         <div className="dash-picks-underline" />
-        <p className="dash-picks-sub">Curated outdoor restaurants for high-efficiency collaboration.</p>
+        <p className="dash-picks-sub">Hand-picked places in Bengaluru that are great for meeting up.</p>
 
         {/* Top Row — 2 large cards */}
         <div className="dash-cards-top">
@@ -650,90 +621,40 @@ const Dashboard = () => {
       </section>
 
       {/* ─── How It Works ─── */}
-      <section className="dash-how" id="how">
-        {/* Left — Visual */}
-        <div className="dash-how-visual">
-          <div className="dash-how-tabs">
-            <div
-              className={`dash-how-tab ${activeTab === 'geo' ? 'active' : ''}`}
-              onClick={() => setActiveTab('geo')}
-            >
-              <span className="dash-how-tab-dot" />
-              Geographic Center
-            </div>
-            <div
-              className={`dash-how-tab ${activeTab === 'time' ? 'active' : ''}`}
-              onClick={() => setActiveTab('time')}
-            >
-              <span className="dash-how-tab-dot" />
-              Time-Balanced
-            </div>
-          </div>
-
-          <div className="dash-how-diagrams">
-            {/* Diagram 1 */}
-            <div className="dash-diagram-card">
-              <div className="dash-diagram-visual">
-                <div className="dash-diagram-marker a">A</div>
-                <div className="dash-diagram-center red" />
-                <div className="dash-diagram-marker b">B</div>
-              </div>
-              <div className="dash-diagram-label error">Unfair travel time</div>
-              <div className="dash-diagram-sub">Calculation ignores traffic, terrain, and transit options.</div>
-            </div>
-            {/* Diagram 2 */}
-            <div className="dash-diagram-card">
-              <div className="dash-diagram-visual">
-                <div className="dash-diagram-marker a" style={{ background: '#2563eb' }}>●</div>
-                <div className="dash-diagram-center blue" style={{ width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <MapPin size={16} color="#fff" />
-                </div>
-                <div className="dash-diagram-marker b" style={{ background: '#ef4444' }}>●</div>
-              </div>
-              <div className="dash-diagram-label success">Perfectly 15 mins</div>
-              <div className="dash-diagram-sub">Syncs travel vectors for a 50/50 fair rendezvous.</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right — Content */}
-        <div className="dash-how-content">
-          <h2>The math of meeting,<br/><span>simplified.</span></h2>
-          {features.map((f, i) => (
-            <div className="dash-feature" key={i}>
-              <div className="dash-feature-icon">
-                <f.icon size={20} />
-              </div>
-              <div>
-                <h4>{f.title}</h4>
-                <p>{f.desc}</p>
-              </div>
+      <section className="dash-how2" id="how">
+        <h2>How it works</h2>
+        <p className="dash-how2-sub">Three quick steps. No sign-up needed.</p>
+        <div className="dash-how2-grid">
+          {steps.map((st, i) => (
+            <div className="dash-how2-card" key={i}>
+              <div className="dash-how2-icon"><st.icon size={22} /></div>
+              <div className="dash-how2-step">Step {i + 1}</div>
+              <h3>{st.title}</h3>
+              <p>{st.desc}</p>
             </div>
           ))}
         </div>
-      </section>
-
-      {/* ─── CTA ─── */}
-      {/* <section className="dash-cta">
-        <h2>Ready to find your center?</h2>
-        <p>Join 50,000+ luminous cartographers who have found their perfect meeting point today.</p>
-        <div className="dash-cta-buttons">
-          <button className="dash-cta-primary" onClick={() => navigate('/')}>Get Started for Free</button>
-          <button className="dash-cta-secondary">Talk to Sales</button>
+        <div className="dash-fair">
+          <div className="dash-fair-col bad">
+            <div className="dash-fair-tag">Not fair</div>
+            <p>Meeting at the exact middle of the map can mean one person travels much longer.</p>
+          </div>
+          <div className="dash-fair-col good">
+            <div className="dash-fair-tag">Fair</div>
+            <p>We check the real travel time for both of you, and show places that work for each.</p>
+          </div>
         </div>
-      </section> */}
+      </section>
 
       {/* ─── Footer ─── */}
       <footer className="dash-footer">
         <div className="dash-footer-left">
           <div className="dash-footer-logo">Midway</div>
-          <div className="dash-footer-copy">&copy; 2024 Midway Place Finder</div>
+          <div className="dash-footer-copy">&copy; {new Date().getFullYear()} Midway Place Finder</div>
         </div>
         <div className="dash-footer-links">
-          <a href="#privacy">Privacy Policy</a>
-          <a href="#terms">Terms of Service</a>
-          <a href="#support">Contact Support</a>
-          {/* <a href="#api">API Documentation</a> */}
+          <a href="#how" onClick={scrollTo('how')}>How it works</a>
+          <a href="#picks" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
         </div>
       </footer>
     </div>
