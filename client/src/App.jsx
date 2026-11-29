@@ -60,7 +60,10 @@ const App = (props) => {
     return now.toTimeString().slice(0, 5);
   });
   const [placeType, setPlaceType] = useState(() => location.state?.placeType || new URLSearchParams(window.location.search).get('placeType') || "restaurant");
-  const [travelMode, setTravelMode] = useState(() => location.state?.travelMode || new URLSearchParams(window.location.search).get('travelMode') || "driving");
+  const [travelMode, setTravelMode] = useState(() => {
+    const m = location.state?.travelMode || new URLSearchParams(window.location.search).get('travelMode');
+    return ["driving", "walking", "bicycling"].includes(m) ? m : "driving"; // transit is no longer supported
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
 

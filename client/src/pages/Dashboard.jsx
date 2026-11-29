@@ -558,7 +558,6 @@ const Dashboard = () => {
         <div className="dash-pills-segment">
           {[
             { id: 'driving', label: 'Driving', Icon: Car },
-            { id: 'transit', label: 'Transit', Icon: Train },
             { id: 'walking', label: 'Walk', Icon: Footprints },
             { id: 'bicycling', label: 'Bike', Icon: Bike },
           ].map(({ id, label, Icon }) => (
