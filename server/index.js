@@ -115,6 +115,37 @@ async function getTravelDetails(
   }
 }
 
+// What each category in the UI means: the Google place types it covers.
+// "bar" also covers clubs/party places; "hotel" is Google's "lodging".
+const CATEGORY_TYPES = {
+  restaurant: ['restaurant'],
+  cafe: ['cafe'],
+  bar: ['bar', 'night_club'],
+  park: ['park'],
+  gym: ['gym'],
+  hotel: ['lodging'],
+};
+
+// Types that say nothing about what a place mainly is.
+const GENERIC_PLACE_TYPES = new Set([
+  'point_of_interest', 'establishment', 'food', 'store', 'health',
+  'meal_takeaway', 'meal_delivery', 'political', 'premise',
+]);
+
+/**
+ * True only if the requested type is the place's main (first specific) type.
+ * Google lists the most relevant type first, so a hotel that also has a cafe
+ * (["lodging","cafe",...]) or a restaurant tagged cafe (["restaurant","cafe",...])
+ * is rejected when the user picked "cafe".
+ */
+function isPrimaryPlaceType(types, acceptedTypes) {
+  if (!Array.isArray(types)) return false;
+  // Hotels are never a restaurant/cafe/bar/etc., even if Google tags them so.
+  if (!acceptedTypes.includes('lodging') && types.includes('lodging')) return false;
+  const specific = types.filter((t) => !GENERIC_PLACE_TYPES.has(t));
+  return acceptedTypes.includes(specific[0]);
+}
+
 /**
  * Finds places near a given midpoint using Google Places API (Text Search).
  * @param {{lat: number, lng: number}} midpoint - The central point for the search.
@@ -122,28 +153,66 @@ async function getTravelDetails(
  * @param {number} radius - Search radius in meters.
  * @returns {Promise<Array<Object>>} - A promise that resolves to an array of place objects.
  */
-async function findPlacesNearMidpoint(midpoint, type, radius) {
-  const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${midpoint.lat},${midpoint.lng}&radius=${radius}&type=${type}&key=${Maps_API_KEY}`;
+async function findPlacesNearMidpoint(midpoint, category, radius) {
+  const accepted = CATEGORY_TYPES[category] || [category];
+  // Google's Nearby Search takes one type per request, so search each and merge.
+  const seen = new Set();
+  const merged = [];
+  for (const googleType of accepted) {
+    const found = await searchPlacesOfType(midpoint, googleType, accepted, radius);
+    for (const place of found) {
+      if (!seen.has(place.place_id)) {
+        seen.add(place.place_id);
+        merged.push(place);
+      }
+    }
+  }
+  return merged;
+}
+
+async function searchPlacesOfType(midpoint, type, accepted, radius) {
+  const MIN_MATCHES = 10; // keep paging until we have this many true matches
+  const MAX_PAGES = 3; // Google allows at most 3 pages (60 places)
+  const baseUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${midpoint.lat},${midpoint.lng}&radius=${radius}&type=${type}&key=${Maps_API_KEY}`;
+  const matches = [];
+  let pageToken = null;
+
   try {
-    const response = await axios.get(url);
-    if (response.data.status === "OK") {
-      // Filter out places that don't have a name or geometry (location)
-      console.log('data from backend', response)
-      return response.data.results.filter(
-        (place) => place.name && place.geometry && place.geometry.location
+    for (let page = 0; page < MAX_PAGES; page++) {
+      if (pageToken) {
+        // A next_page_token only becomes valid after a short delay.
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      const response = await axios.get(
+        pageToken ? `${baseUrl}&pagetoken=${pageToken}` : baseUrl
       );
-    } else {
-      console.error(
-        "Places API error:",
-        response.data.status,
-        response.data.error_message
+      const { status, results, next_page_token, error_message } = response.data;
+
+      if (status !== "OK" && status !== "ZERO_RESULTS") {
+        console.error("Places API error:", status, error_message);
+        break;
+      }
+
+      // Google's `type=` matches any place that merely HAS the type (hotels with
+      // a restaurant, bars tagged "restaurant"...). Keep only places whose main
+      // category is the one the user chose.
+      matches.push(
+        ...(results || []).filter(
+          (place) =>
+            place.name &&
+            place.geometry &&
+            place.geometry.location &&
+            isPrimaryPlaceType(place.types, accepted)
+        )
       );
-      return [];
+
+      pageToken = next_page_token;
+      if (!pageToken || matches.length >= MIN_MATCHES) break;
     }
   } catch (error) {
     console.error("Error finding places:", error.message);
-    return [];
   }
+  return matches;
 }
 
 /**
