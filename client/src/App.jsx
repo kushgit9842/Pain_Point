@@ -194,7 +194,7 @@ const App = (props) => {
       // Trigger search with the new parameters
       handleSearch({ preventDefault: () => { } });
     }
-  }, [searchMode, searchRadius, timeDifferenceMargin]); // Watch all filter changes
+  }, [searchMode, searchRadius, timeDifferenceMargin, placeType, travelMode]); // Watch all filter changes
 
   // Auto-search logic when loaded directly with URL params
   useEffect(() => {
@@ -1035,6 +1035,12 @@ const App = (props) => {
             onTimeDifferenceMarginChange={setTimeDifferenceMargin}
             isDark={isDark}
             onToggleDark={() => setIsDark(!isDark)}
+            location1={location1}
+            location2={location2}
+            placeType={placeType}
+            onPlaceTypeChange={setPlaceType}
+            travelMode={travelMode}
+            onTravelModeChange={setTravelMode}
           />
         )}
       </div>
@@ -1071,7 +1077,7 @@ const App = (props) => {
               })}
               className="mt-2 text-xs bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded self-start"
             >
-              Back to Dashboard
+              Change search
             </button>
           </div>
         </div>

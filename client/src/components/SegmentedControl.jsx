@@ -1,6 +1,6 @@
 import React from 'react';
 
-const SegmentedControl = ({ options, selected, onChange, isDark }) => {
+const SegmentedControl = ({ options, selected, onChange, isDark, label = 'Optimize for' }) => {
   return (
     <div style={{ width: '100%' }}>
       {/* Section Label */}
@@ -12,7 +12,7 @@ const SegmentedControl = ({ options, selected, onChange, isDark }) => {
         textTransform: 'uppercase',
         marginBottom: '10px'
       }}>
-        OPTIMIZE FOR
+        {label}
       </p>
 
       {/* Pill Toggle */}
@@ -32,7 +32,7 @@ const SegmentedControl = ({ options, selected, onChange, isDark }) => {
               onClick={() => onChange(option.value)}
               type="button"
               style={{
-                padding: '8px 24px',
+                padding: '8px 20px',
                 borderRadius: '999px',
                 border: 'none',
                 cursor: 'pointer',

@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Car, Hotel, Coffee, UtensilsCrossed, Footprints, Bike, Beer, TreePine, Dumbbell,
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight, Search,
   Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon
 } from 'lucide-react';
+import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 import './dashboard.css';
 
 /* ── dropdown components borrowed from location-selector ── */
@@ -141,21 +141,6 @@ const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeM
     </div>
   )
 }
-
-const VENUE_TYPES = [
-  { id: 'restaurant', label: 'Restaurant', Icon: UtensilsCrossed },
-  { id: 'cafe', label: 'Cafe', Icon: Coffee },
-  { id: 'bar', label: 'Bar', Icon: Beer },
-  { id: 'park', label: 'Park', Icon: TreePine },
-  { id: 'gym', label: 'Gym', Icon: Dumbbell },
-  { id: 'hotel', label: 'Hotel', Icon: Hotel },
-];
-
-const TRAVEL_MODES = [
-  { id: 'driving', label: 'Drive', Icon: Car },
-  { id: 'walking', label: 'Walk', Icon: Footprints },
-  { id: 'bicycling', label: 'Bike', Icon: Bike },
-];
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 

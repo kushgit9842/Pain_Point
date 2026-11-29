@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import VenueCard from './VenueCard';
 import SidebarHeader from './SidebarHeader';
 import SidebarFilters from './SidebarFilters';
+import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 
 const VenueResultsSidebar = ({ 
   venues, 
@@ -26,9 +27,24 @@ const VenueResultsSidebar = ({
   timeDifferenceMargin,
   onTimeDifferenceMarginChange,
   isDark,
-  onToggleDark
+  onToggleDark,
+  location1,
+  location2,
+  placeType,
+  onPlaceTypeChange,
+  travelMode,
+  onTravelModeChange
 }) => {
   const listContainerRef = useRef(null);
+  // Start with the refine controls hidden on short screens so the results stay visible.
+  const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && window.innerHeight < 800);
+
+  const venueLabel = VENUE_TYPES.find((v) => v.id === placeType)?.label;
+  const travelLabel = TRAVEL_MODES.find((t) => t.id === travelMode)?.label;
+  const limitLabel = searchMode === 'distance'
+    ? `within ${searchRadius} km`
+    : `travel time within ${timeDifferenceMargin} min`;
+  const summary = [venueLabel, travelLabel, limitLabel].filter(Boolean).join(' · ');
 
   // Scroll list to top when page changes
   useEffect(() => {
@@ -67,10 +83,20 @@ const VenueResultsSidebar = ({
           onToggle={onToggle} 
           isDark={isDark}
           onToggleDark={onToggleDark}
+          loading={loading}
+          location1={location1}
+          location2={location2}
+          placeType={placeType}
+          onPlaceTypeChange={onPlaceTypeChange}
+          travelMode={travelMode}
+          onTravelModeChange={onTravelModeChange}
+          collapsed={collapsed}
+          onToggleCollapsed={() => setCollapsed((c) => !c)}
+          summary={summary}
         />
 
         {/* Filter Controls */}
-        <SidebarFilters
+        {!collapsed && <SidebarFilters
           searchMode={searchMode}
           onSearchModeChange={onSearchModeChange}
           searchRadius={searchRadius}
@@ -78,7 +104,21 @@ const VenueResultsSidebar = ({
           timeDifferenceMargin={timeDifferenceMargin}
           onTimeDifferenceMarginChange={onTimeDifferenceMarginChange}
           isDark={isDark}
-        />
+        />}
+
+        {/* Results range */}
+        {!loading && totalResults > 0 && (
+          <div style={{
+            padding: '8px 22px',
+            fontSize: '12px',
+            fontWeight: 600,
+            color: isDark ? '#94a3b8' : '#64748b',
+            borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
+            background: isDark ? '#0c0e17' : 'white'
+          }}>
+            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}. Hover a place to see it on the map.
+          </div>
+        )}
 
         {/* Venue List */}
         <div 
@@ -119,8 +159,8 @@ const VenueResultsSidebar = ({
                   borderRadius: '50%', animation: 'spin 1.2s cubic-bezier(0.5, 0.1, 0.4, 0.9) reverse infinite'
                 }} />
               </div>
-              <p style={{ fontSize: '15px', fontWeight: 600, color: '#0f172a' }}>Optimizing Results</p>
-              <p style={{ fontSize: '13px', color: '#64748b', marginTop: '4px' }}>Finding the perfect midway point...</p>
+              <p style={{ fontSize: '15px', fontWeight: 600, color: isDark ? '#f8fafc' : '#0f172a' }}>Finding places for you both</p>
+              <p style={{ fontSize: '13px', color: '#64748b', marginTop: '4px' }}>Checking travel times for each place. This can take a few seconds.</p>
               <style>{
                 `@keyframes spin {
                   0% { transform: rotate(0deg); }
@@ -132,12 +172,28 @@ const VenueResultsSidebar = ({
             <div style={{
               textAlign: 'center',
               padding: '40px 20px',
-              color: '#64748b'
+              color: isDark ? '#94a3b8' : '#64748b'
             }}>
-              <p>No venues found</p>
-              <p style={{ fontSize: '14px', marginTop: '8px' }}>
-                Try adjusting your search filters
+              <p style={{ fontSize: '16px', fontWeight: 700, color: isDark ? '#f8fafc' : '#0f172a', margin: 0 }}>
+                No places match yet
               </p>
+              <p style={{ fontSize: '14px', marginTop: '8px', lineHeight: 1.5 }}>
+                {searchMode === 'distance'
+                  ? 'Try a larger distance, a different place type, or another way of travelling.'
+                  : 'Try allowing a bigger travel time difference, or a different place type.'}
+              </p>
+              {searchMode === 'distance' && searchRadius < 10 && (
+                <button
+                  type="button"
+                  onClick={() => onSearchRadiusChange(Math.min(searchRadius + 3, 10))}
+                  style={{
+                    marginTop: '14px', padding: '10px 18px', borderRadius: '10px', border: 'none',
+                    background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '14px', cursor: 'pointer'
+                  }}
+                >
+                  Search up to {Math.min(searchRadius + 3, 10)} km
+                </button>
+              )}
             </div>
           ) : (
             venues.map((venue, index) => {

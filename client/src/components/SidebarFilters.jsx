@@ -23,10 +23,11 @@ const SidebarFilters = ({
     }}>
       <SegmentedControl
         options={[
-          { value: 'time', label: 'Time' },
-          { value: 'distance', label: 'Distance' }
+          { value: 'distance', label: 'Distance' },
+          { value: 'time', label: 'Travel time' }
         ]}
         selected={searchMode}
+        label="Filter by"
         onChange={onSearchModeChange}
         isDark={isDark}
       />
@@ -64,8 +65,8 @@ const SidebarFilters = ({
         <Info size={14} style={{ flexShrink: 0, opacity: 0.8 }} />
         <span style={{ fontWeight: 500 }}>
           {searchMode === 'time'
-            ? 'Max difference in travel time between people'
-            : 'Radius around the midpoint'}
+            ? 'Only show places where both of you travel for a similar time'
+            : 'Only show places within this distance of the midpoint'}
         </span>
       </div>
     </div>
