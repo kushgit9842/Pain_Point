@@ -14,7 +14,7 @@ const LocationField = ({ id, label, value, onTextChange, onSelect, onRemove, err
   const timer = useRef(null);
 
   const fetchSuggestions = useCallback(async (text) => {
-    if (!text || text.length < 2) { setOptions([]); return; }
+    if (!text || text.trim().length < 3) { setOptions([]); return; }
     try {
       const res = await fetch(`${API_BASE_URL}/api/autocomplete?input=${encodeURIComponent(text)}`);
       if (res.ok) {
@@ -63,7 +63,7 @@ const LocationField = ({ id, label, value, onTextChange, onSelect, onRemove, err
           onChange={(e) => {
             onTextChange(e.target.value);
             clearTimeout(timer.current);
-            timer.current = setTimeout(() => fetchSuggestions(e.target.value), 300);
+            timer.current = setTimeout(() => fetchSuggestions(e.target.value), 400);
           }}
           onFocus={() => setFocused(true)}
           onKeyDown={onKeyDown}

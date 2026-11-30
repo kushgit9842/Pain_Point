@@ -156,7 +156,7 @@ const Dashboard = () => {
   }
 
   const fetchSuggestions = useCallback(async (input, setOptions) => {
-    if (!input || input.length < 2) { setOptions([]); return; }
+    if (!input || input.trim().length < 3) { setOptions([]); return; }
     try {
       const res = await fetch(
         `${API_BASE_URL}/api/autocomplete?input=${encodeURIComponent(input)}`
@@ -173,13 +173,13 @@ const Dashboard = () => {
   const onSearch1 = useCallback((val) => {
     setQuery1(val);
     clearTimeout(debounce1.current);
-    debounce1.current = setTimeout(() => fetchSuggestions(val, setOptions1), 300);
+    debounce1.current = setTimeout(() => fetchSuggestions(val, setOptions1), 400);
   }, [fetchSuggestions]);
 
   const onSearch2 = useCallback((val) => {
     setQuery2(val);
     clearTimeout(debounce2.current);
-    debounce2.current = setTimeout(() => fetchSuggestions(val, setOptions2), 300);
+    debounce2.current = setTimeout(() => fetchSuggestions(val, setOptions2), 400);
   }, [fetchSuggestions]);
 
   const select1 = useCallback((s) => { 

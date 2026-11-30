@@ -56,8 +56,26 @@ const VenueCardSkeleton = () => (
 
 /* ─── Main Component ─────────────────────────────────────── */
 const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
+  // Fetch the extras (photos, reviews, hours) only once the card is close to the screen
+  const [slot, setSlot] = useState(null);
+  const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (near || !slot) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [slot, near]);
+
   const { placeData, photoUris, isLoading, openStatus, totalPhotoCount } =
-    useVenueData(placeId);
+    useVenueData(placeId, locationInfo, near);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState(null); // { message, type }
@@ -157,13 +175,20 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
   };
 
   /* ── Derived values ─────────────────────────────────────── */
-  const visiblePhotos = photoUris.slice(0, 5);
+  const visiblePhotos = photoUris.slice(0, 4);
 
   /* ── Render ─────────────────────────────────────────────── */
-  if (isLoading) return <VenueCardSkeleton />;
+  if (isLoading) {
+    return (
+      <div ref={setSlot} className="venue-card-slot">
+        <VenueCardSkeleton />
+      </div>
+    );
+  }
   if (!placeId) return null;
 
   return (
+    <div className="venue-card-slot">
     <div className="venue-card" onClick={handleCardClick}>
 
       {/* ── Header ── */}
@@ -251,6 +276,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
                 src={photo.thumbnail}
                 alt={`Venue photo ${index + 1}`}
                 className="venue-card__photo"
+                loading="lazy"
                 onError={(e) => (e.target.style.display = "none")}
               />
             </div>
@@ -416,6 +442,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
           {toast.message}
         </div>
       )}
+    </div>
     </div>
   );
 };

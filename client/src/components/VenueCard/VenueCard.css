@@ -646,3 +646,9 @@
 .dark .venue-card__price {
   color: #cbd5e1;
 }
+
+/* Wrapper that lets the card load its extras only when it is near the screen */
+.venue-card-slot {
+  width: 100%;
+  max-width: 420px;
+}

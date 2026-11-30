@@ -537,7 +537,7 @@ const App = (props) => {
 
       const setInfoWindowContent = () => {
         const imageUrl = restaurant.photo_references && restaurant.photo_references.length > 0
-          ? `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=${restaurant.photo_references[0]}&key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}`
+          ? `${API_BASE_URL}/api/place_photo?maxwidth=400&photoreference=${encodeURIComponent(restaurant.photo_references[0])}`
           : "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80"; // fallback if no photo exists
 
         const content = `
@@ -729,7 +729,7 @@ const App = (props) => {
     if (window.innerWidth <= 640) {
       const infoWindow = new window.google.maps.InfoWindow();
       const imageUrl = selected.photo_references && selected.photo_references.length > 0
-        ? `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=${selected.photo_references[0]}&key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}`
+        ? `${API_BASE_URL}/api/place_photo?maxwidth=400&photoreference=${encodeURIComponent(selected.photo_references[0])}`
         : "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80";
 
       const content = `
