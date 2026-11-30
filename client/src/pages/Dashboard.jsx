@@ -4,7 +4,7 @@ import {
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight, Search,
   Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon, LocateFixed, Loader2, Plus
 } from 'lucide-react';
-import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
+import { VENUE_TYPES, TRAVEL_MODES, CUSTOM_TYPE } from '../constants/searchOptions';
 import SuggestionDropdown from '../components/SuggestionDropdown';
 import useTheme from '../hooks/useTheme';
 import useDocumentTitle from '../hooks/useDocumentTitle';
@@ -95,6 +95,8 @@ const Dashboard = () => {
 
   const [travelMode, setTravelMode] = useState(location.state?.travelMode || new URLSearchParams(location.search).get('travelMode') || 'driving');
   const [placeType, setPlaceType] = useState(location.state?.placeType || new URLSearchParams(location.search).get('placeType') || 'restaurant');
+  // What the person typed when they chose "Something else"
+  const [customQuery, setCustomQuery] = useState(location.state?.searchQuery || new URLSearchParams(location.search).get('q') || '');
   const [showError, setShowError] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
@@ -250,6 +252,7 @@ const Dashboard = () => {
 
   const handleFindMidway = () => {
     if (!loc1.trim() || !loc2.trim() || extras.some((e) => !e.loc.trim())) return;
+    if (placeType === 'custom' && customQuery.trim().length < 2) return;
 
     const year = scheduleDate.getFullYear();
     const month = String(scheduleDate.getMonth() + 1).padStart(2, '0');
@@ -266,6 +269,7 @@ const Dashboard = () => {
       loc2: loc2.trim(),
       travelMode: travelMode,
       placeType: placeType,
+      ...(placeType === 'custom' ? { q: customQuery.trim() } : {}),
       date: outDate,
       time: outTime
     });
@@ -277,7 +281,10 @@ const Dashboard = () => {
 
   const selectedVenue = VENUE_TYPES.find((v) => v.id === placeType);
   const selectedTravel = TRAVEL_MODES.find((t) => t.id === travelMode);
-  const bothFilled = loc1.trim() && loc2.trim() && extras.every((e) => e.loc.trim());
+  const locationsFilled = loc1.trim() && loc2.trim() && extras.every((e) => e.loc.trim());
+  const customOk = placeType !== 'custom' || customQuery.trim().length >= 2;
+  const bothFilled = locationsFilled && customOk;
+  const placeLabel = placeType === 'custom' ? (customQuery.trim() || 'matching') : selectedVenue?.label.toLowerCase();
   const placeNames = [query1, query2, ...extras.map((e) => e.query)].map((q) => q.split(',')[0]);
   const joinNames = (names) => names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
@@ -465,7 +472,7 @@ const Dashboard = () => {
             {locateError && (
               <p className="dash-error" role="alert">{locateError}</p>
             )}
-            {showError && !bothFilled && (
+            {showError && !locationsFilled && (
               <p className="dash-error" role="alert">Please choose every location from the suggestions to continue.</p>
             )}
           </div>
@@ -490,7 +497,38 @@ const Dashboard = () => {
                   {label}
                 </button>
               ))}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={placeType === 'custom'}
+                className={`dash-chip dash-chip-custom ${placeType === 'custom' ? 'active' : ''}`}
+                onClick={() => setPlaceType('custom')}
+              >
+                <CUSTOM_TYPE.Icon size={18} />
+                {CUSTOM_TYPE.label}…
+              </button>
             </div>
+
+            {placeType === 'custom' && (
+              <div className="dash-custom">
+                <label htmlFor="custom-query">What are you looking for?</label>
+                <input
+                  id="custom-query"
+                  type="text"
+                  maxLength={80}
+                  autoFocus
+                  autoComplete="off"
+                  placeholder="For example: vegan food, board game cafe, dentist"
+                  value={customQuery}
+                  onChange={(e) => { setCustomQuery(e.target.value); setShowError(false); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') onFind(); }}
+                />
+                <p className="dash-hint">Type anything: a kind of food, a shop or a service. We look for it around the middle point.</p>
+                {showError && !customOk && (
+                  <p className="dash-error" role="alert">Tell us what you are looking for (at least 2 letters).</p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Step 3 */}
@@ -543,8 +581,8 @@ const Dashboard = () => {
           <div className="dash-submit">
             <p className="dash-summary">
               {bothFilled
-                ? <>Looking for <strong>{selectedVenue?.label.toLowerCase()}</strong> in the middle of <strong>{joinNames(placeNames)}</strong> by <strong>{selectedTravel?.label.toLowerCase()}</strong>.</>
-                : <>Add all locations to see {selectedVenue?.label.toLowerCase()} suggestions.</>}
+                ? <>Looking for <strong>{placeLabel}</strong> in the middle of <strong>{joinNames(placeNames)}</strong> by <strong>{selectedTravel?.label.toLowerCase()}</strong>.</>
+                : <>Add all locations to see {placeLabel} suggestions.</>}
             </p>
             <button type="button" className="dash-find-btn" onClick={onFind}>
               <Search size={18} />

@@ -156,6 +156,55 @@ function isPrimaryPlaceType(types, acceptedTypes) {
  * @param {number} radius - Search radius in meters.
  * @returns {Promise<Array<Object>>} - A promise that resolves to an array of place objects.
  */
+// Straight-line distance in metres between two coordinates
+function distanceMeters(a, b) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * "Something else": find places for a free-text request such as "vegan food" or
+ * "dentist" using Google's Text Search around the midpoint. Text Search only
+ * leans toward the area, so results farther than the radius are dropped.
+ */
+async function findPlacesByText(midpoint, query, radius) {
+  const MIN_MATCHES = 10;
+  const MAX_PAGES = 3;
+  const baseUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&location=${midpoint.lat},${midpoint.lng}&radius=${radius}&key=${Maps_API_KEY}`;
+  const matches = [];
+  const seen = new Set();
+  let pageToken = null;
+
+  try {
+    for (let page = 0; page < MAX_PAGES; page++) {
+      if (pageToken) await new Promise((r) => setTimeout(r, 2000));
+      const response = await axios.get(pageToken ? `${baseUrl}&pagetoken=${pageToken}` : baseUrl);
+      const { status, results, next_page_token, error_message } = response.data;
+      if (status !== "OK" && status !== "ZERO_RESULTS") {
+        console.error("Text search error:", status, error_message);
+        break;
+      }
+      for (const place of results || []) {
+        if (!place.place_id || seen.has(place.place_id)) continue;
+        if (!place.name || !place.geometry?.location) continue;
+        if (place.business_status === "CLOSED_PERMANENTLY") continue;
+        if (distanceMeters(midpoint, place.geometry.location) > radius) continue;
+        seen.add(place.place_id);
+        matches.push(place);
+      }
+      pageToken = next_page_token;
+      if (!pageToken || matches.length >= MIN_MATCHES) break;
+    }
+  } catch (error) {
+    console.error("Error in text search:", error.message);
+  }
+  return matches;
+}
+
 async function findPlacesNearMidpoint(midpoint, category, radius) {
   const accepted = CATEGORY_TYPES[category] || [category];
   // Google's Nearby Search takes one type per request, so search each and merge.
@@ -459,6 +508,7 @@ app.post("/api/find_midway_restaurant", async (req, res) => {
     travelMode,
     departureTime,
     placeType,
+    searchQuery,
   } = req.body;
 
   // Debug: Log the received departureTime and its readable value
@@ -470,6 +520,14 @@ app.post("/api/find_midway_restaurant", async (req, res) => {
 
   if (!location1 || !location2) {
     return res.status(400).json({ error: "Please provide both locations." });
+  }
+
+  // "Something else": a free-text request instead of one of the fixed categories
+  const customQuery = placeType === "custom"
+    ? String(searchQuery || "").replace(/\s+/g, " ").trim().slice(0, 80)
+    : "";
+  if (placeType === "custom" && customQuery.length < 2) {
+    return res.status(400).json({ error: "Please say what you are looking for (at least 2 letters)." });
   }
 
   // Up to two more people can join (C and D)
@@ -509,11 +567,9 @@ app.post("/api/find_midway_restaurant", async (req, res) => {
     const searchRadiusMeters = radiusInKm * 1000;
 
     // 3. Find places near the midpoint
-    const places = await findPlacesNearMidpoint(
-      midpoint,
-      placeType,
-      searchRadiusMeters
-    ); // Use placeType from client
+    const places = placeType === "custom"
+      ? await findPlacesByText(midpoint, customQuery, searchRadiusMeters)
+      : await findPlacesNearMidpoint(midpoint, placeType, searchRadiusMeters);
 
     if (places.length === 0) {
       return res.status(404).json({

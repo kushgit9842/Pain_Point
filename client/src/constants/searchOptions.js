@@ -1,7 +1,7 @@
 import {
   UtensilsCrossed, Coffee, Beer, TreePine, Dumbbell, Hotel,
   Croissant, Clapperboard, ShoppingBag,
-  Car, Footprints, Bike,
+  Car, Footprints, Bike, Search,
 } from 'lucide-react';
 
 // Place categories the user can search for. `id` is sent to the server as `placeType`.
@@ -23,3 +23,7 @@ export const TRAVEL_MODES = [
   { id: 'walking', label: 'Walk', Icon: Footprints },
   { id: 'bicycling', label: 'Bike', Icon: Bike },
 ];
+
+// "Something else": the person types what they want (for example "vegan food" or "dentist").
+// It is not part of VENUE_TYPES because it needs a text box instead of a fixed category.
+export const CUSTOM_TYPE = { id: 'custom', label: 'Something else', plural: 'results', Icon: Search };

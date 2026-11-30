@@ -21,7 +21,7 @@ import "./MapOverlay.css";
 import useTheme from "./hooks/useTheme";
 import useMediaQuery from "./hooks/useMediaQuery";
 import useDocumentTitle from "./hooks/useDocumentTitle";
-import { VENUE_TYPES } from "./constants/searchOptions";
+import { VENUE_TYPES, CUSTOM_TYPE } from "./constants/searchOptions";
 import { PERSON_COLORS } from "./constants/people";
 import {
   applyVenueView, DEFAULT_SORT, parseSort, anyPriceAvailable, isPriceSort,
@@ -85,14 +85,16 @@ const App = (props) => {
     return now.toTimeString().slice(0, 5);
   });
   const [placeType, setPlaceType] = useState(() => location.state?.placeType || new URLSearchParams(window.location.search).get('placeType') || "restaurant");
+  // The text typed for "Something else" (only used when placeType is "custom")
+  const [searchQuery, setSearchQuery] = useState(() => location.state?.searchQuery || new URLSearchParams(window.location.search).get("q") || "");
 
   // Browser tab title, e.g. "17 cafes halfway · Midway"
-  const venueTypeInfo = VENUE_TYPES.find((v) => v.id === placeType);
+  const venueTypeInfo = placeType === "custom" ? CUSTOM_TYPE : VENUE_TYPES.find((v) => v.id === placeType);
   useDocumentTitle(
     loading
-      ? `Finding ${venueTypeInfo?.plural || "places"}… · Midway`
+      ? (placeType === "custom" ? `Searching for “${searchQuery}”… · Midway` : `Finding ${venueTypeInfo?.plural || "places"}… · Midway`)
       : allVenues.length > 0
-        ? `${midwayRestaurants.length} ${venueTypeInfo?.plural || "places"} halfway · Midway`
+        ? (placeType === "custom" ? `${midwayRestaurants.length} results for “${searchQuery}” · Midway` : `${midwayRestaurants.length} ${venueTypeInfo?.plural || "places"} halfway · Midway`)
         : "Find places halfway · Midway"
   );
   const [travelMode, setTravelMode] = useState(() => {
@@ -242,7 +244,7 @@ const App = (props) => {
       // Trigger search with the new parameters
       handleSearch({ preventDefault: () => { } });
     }
-  }, [searchMode, searchRadius, timeDifferenceMargin, placeType, travelMode]); // Watch all filter changes
+  }, [searchMode, searchRadius, timeDifferenceMargin, placeType, searchQuery, travelMode]); // Watch all filter changes
 
   // Auto-search logic when loaded directly with URL params
   useEffect(() => {
@@ -919,6 +921,7 @@ const App = (props) => {
       searchMode,
       travelMode,
       placeType,
+      searchQuery,
       radius: searchRadius,
       margin: timeDifferenceMargin
     };
@@ -966,6 +969,7 @@ const App = (props) => {
         travelMode,
         departureTime,
         placeType,
+        searchQuery: placeType === "custom" ? searchQuery : undefined,
       };
 
       // Add the appropriate parameter based on searchMode
@@ -1076,6 +1080,7 @@ const App = (props) => {
     extraLocations.forEach((l, i) => p.set(`loc${i + 3}`, l));
     p.set('travelMode', travelMode);
     p.set('placeType', placeType);
+    if (placeType === 'custom' && searchQuery) p.set('q', searchQuery);
     p.set('searchMode', searchMode);
     p.set('radius', String(searchRadius));
     p.set('margin', String(timeDifferenceMargin));
@@ -1087,7 +1092,7 @@ const App = (props) => {
       p.set('time', selectedTime);
     }
     window.history.replaceState(window.history.state, '', `${location.pathname}?${p.toString()}`);
-  }, [location1, location2, travelMode, placeType, searchMode, searchRadius, timeDifferenceMargin, sortBy, selectedDate, selectedTime, extraLocations, location.key]);
+  }, [location1, location2, travelMode, placeType, searchQuery, searchMode, searchRadius, timeDifferenceMargin, sortBy, selectedDate, selectedTime, extraLocations, location.key]);
 
   const showToast = (message) => {
     setShareToast(message);
@@ -1225,7 +1230,8 @@ const App = (props) => {
                 loc2: location2,
                 extras: extraLocations,
                 travelMode: travelMode,
-                placeType: placeType
+                placeType: placeType,
+                searchQuery: searchQuery
               }
             })}
             onVenueHover={(placeId) => setHoveredVenueId(placeId)}
@@ -1267,6 +1273,8 @@ const App = (props) => {
             location2={location2}
             placeType={placeType}
             onPlaceTypeChange={setPlaceType}
+            searchQuery={searchQuery}
+            onApplyCustomSearch={(q) => { setSearchQuery(q); setPlaceType("custom"); }}
             travelMode={travelMode}
             onTravelModeChange={setTravelMode}
           />
@@ -1308,7 +1316,8 @@ const App = (props) => {
                   loc2: location2,
                   extras: extraLocations,
                   travelMode: travelMode,
-                  placeType: placeType
+                  placeType: placeType,
+                  searchQuery: searchQuery
                 }
               })}
               className="mt-2 text-xs bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded self-start"
@@ -1329,7 +1338,8 @@ const App = (props) => {
                 loc2: location2,
                 extras: extraLocations,
                 travelMode: travelMode,
-                placeType: placeType
+                placeType: placeType,
+                searchQuery: searchQuery
               }
             })}
             className="mm-pill-btn"

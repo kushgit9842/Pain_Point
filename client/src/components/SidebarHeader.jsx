@@ -14,6 +14,7 @@ const SidebarHeader = ({
   location1,
   location2,
   placeType,
+  searchQuery = '',
   summary,
   onOpenFilters,
   compact = false,
@@ -27,6 +28,13 @@ const SidebarHeader = ({
   const accent = isDark ? '#60a5fa' : '#2563eb';
   const venue = VENUE_TYPES.find((v) => v.id === placeType);
   const plural = venue?.plural || 'places';
+  const isCustom = placeType === 'custom';
+  // "17 cafes halfway", or for a typed search: 12 results for "vegan food"
+  const titleText = loading
+    ? (isCustom ? 'Searching…' : `Finding ${plural}…`)
+    : isCustom
+      ? `${totalResults} ${totalResults === 1 ? 'result' : 'results'} for “${searchQuery}”`
+      : `${totalResults} ${totalResults === 1 ? (venue?.label.toLowerCase() || 'place') : plural} halfway`;
 
   const marker = (letter, color) => (
     <span
@@ -53,7 +61,7 @@ const SidebarHeader = ({
       <div className="mm-tap" style={{ padding: '0 16px 10px', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <h2 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700, color: text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-            {loading ? `Finding ${plural}…` : `${totalResults} ${totalResults === 1 ? (venue?.label.toLowerCase() || 'place') : plural} halfway`}
+            {titleText}
           </h2>
           <button type="button" onClick={onToggle} aria-label="New search" title="New search" style={iconBtn}><ArrowLeft size={18} /></button>
           {onShare && <button type="button" onClick={onShare} aria-label="Share these results" title="Share" style={iconBtn}><Share2 size={17} /></button>}
@@ -140,7 +148,7 @@ const SidebarHeader = ({
 
       {/* Title */}
       <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-        {loading ? `Finding ${plural}…` : `${totalResults} ${totalResults === 1 ? (venue?.label.toLowerCase() || 'place') : plural} halfway`}
+        {titleText}
       </h2>
 
       {/* Who is A and B */}

@@ -5,7 +5,7 @@ import SidebarHeader from './SidebarHeader';
 import FiltersPanel from './FiltersPanel';
 import VenueCardSkeleton from './VenueCardSkeleton';
 import { SORT_OPTIONS } from '../utils/venueView';
-import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
+import { VENUE_TYPES, TRAVEL_MODES, CUSTOM_TYPE } from '../constants/searchOptions';
 
 const VenueResultsSidebar = ({ 
   venues, 
@@ -47,7 +47,9 @@ const VenueResultsSidebar = ({
   onMobileViewChange,
   width = null,
   onWidthChange,
-  onWidthCommit
+  onWidthCommit,
+  searchQuery = '',
+  onApplyCustomSearch
 }) => {
   const listContainerRef = useRef(null);
   // The refine and sort controls live in a pop-up panel over the list
@@ -187,7 +189,7 @@ const VenueResultsSidebar = ({
     overflow: 'hidden'
   };
 
-  const venueLabel = VENUE_TYPES.find((v) => v.id === placeType)?.label;
+  const venueLabel = placeType === 'custom' ? `“${searchQuery}”` : VENUE_TYPES.find((v) => v.id === placeType)?.label;
   const travelLabel = TRAVEL_MODES.find((t) => t.id === travelMode)?.label;
   const limitLabel = searchMode === 'distance'
     ? `within ${searchRadius} km`
@@ -201,7 +203,7 @@ const VenueResultsSidebar = ({
     }
   }, [currentPage]);
 
-  const venueInfo = VENUE_TYPES.find((v) => v.id === placeType);
+  const venueInfo = placeType === 'custom' ? CUSTOM_TYPE : VENUE_TYPES.find((v) => v.id === placeType);
   const sortLabel = sortBy !== 'default' ? SORT_OPTIONS.find((o) => o.id === sortBy)?.label : null;
   const slimBorder = isDark ? '#1e293b' : '#e2e8f0';
   const slimText = isDark ? '#f8fafc' : '#0f172a';
@@ -222,6 +224,7 @@ const VenueResultsSidebar = ({
           location1={location1}
           location2={location2}
           placeType={placeType}
+          searchQuery={searchQuery}
           summary={[summary, sortLabel].filter(Boolean).join(' · ')}
           compact={isMobile}
           hideFilters={!isMobile}
@@ -292,6 +295,8 @@ const VenueResultsSidebar = ({
             loading={loading}
             resultCount={totalResults}
             placeType={placeType}
+            searchQuery={searchQuery}
+            onApplyCustomSearch={onApplyCustomSearch}
             onPlaceTypeChange={onPlaceTypeChange}
             travelMode={travelMode}
             onTravelModeChange={onTravelModeChange}

@@ -1,8 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import SidebarFilters from './SidebarFilters';
 import ResultsControls from './ResultsControls';
-import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
+import { VENUE_TYPES, TRAVEL_MODES, CUSTOM_TYPE } from '../constants/searchOptions';
 
 // Pop-up panel that sits over the results list. It holds everything that changes
 // the search (place type, travel mode, distance or time) and how results are
@@ -13,6 +13,8 @@ const FiltersPanel = ({
   loading,
   resultCount,
   placeType,
+  searchQuery = '',
+  onApplyCustomSearch,
   onPlaceTypeChange,
   travelMode,
   onTravelModeChange,
@@ -32,6 +34,12 @@ const FiltersPanel = ({
   const border = isDark ? '#1e293b' : '#e2e8f0';
   const accent = isDark ? '#60a5fa' : '#2563eb';
   const bg = isDark ? '#0c0e17' : '#ffffff';
+
+  // "Something else": a text box that searches when you press Search or Enter
+  const [customOpen, setCustomOpen] = useState(placeType === 'custom');
+  const [draft, setDraft] = useState(searchQuery);
+  const canApply = draft.trim().length >= 2;
+  const applyCustom = () => { if (canApply) onApplyCustomSearch?.(draft.trim()); };
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -115,7 +123,48 @@ const FiltersPanel = ({
                 <Icon size={14} /> {name}
               </button>
             ))}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={placeType === 'custom'}
+              onClick={() => setCustomOpen(true)}
+              style={chip(placeType === 'custom')}
+            >
+              <CUSTOM_TYPE.Icon size={14} /> {CUSTOM_TYPE.label}…
+            </button>
           </div>
+
+          {customOpen && (
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <input
+                type="text"
+                aria-label="What are you looking for?"
+                maxLength={80}
+                autoFocus
+                placeholder="e.g. vegan food, dentist"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') applyCustom(); }}
+                style={{
+                  flex: 1, minWidth: 0, padding: '10px 12px', fontSize: 14, fontFamily: 'inherit',
+                  color: text, background: isDark ? '#111321' : '#fff',
+                  border: `1.5px solid ${border}`, borderRadius: 10, outline: 'none',
+                }}
+              />
+              <button
+                type="button"
+                onClick={applyCustom}
+                disabled={!canApply}
+                style={{
+                  padding: '0 16px', borderRadius: 10, border: 'none', fontSize: 14, fontWeight: 700,
+                  color: '#fff', background: '#2563eb', cursor: canApply ? 'pointer' : 'not-allowed',
+                  opacity: canApply ? 1 : 0.5,
+                }}
+              >
+                Search
+              </button>
+            </div>
+          )}
 
           <p style={{ ...label, marginTop: 16 }}>Travelling by</p>
           <div style={{ display: 'flex', gap: 6, paddingBottom: 12 }} role="radiogroup" aria-label="Travel mode">

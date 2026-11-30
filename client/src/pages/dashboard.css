@@ -2026,3 +2026,37 @@ body { width: 100%; }
   .dash-cal-day { height: 40px; font-size: 14px; }
   .dash-cal-weekdays { font-size: 11px; }
 }
+
+/* ─── "Something else" search ─── */
+.dash-chip-custom { grid-column: 1 / -1; }
+.dash-custom { margin-top: 12px; }
+.dash-custom label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.dash-custom input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  outline: none;
+}
+.dash-custom input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-ring);
+}
+.dash-custom input::placeholder { color: var(--text-muted); font-weight: 400; opacity: 0.8; }
+@media (max-width: 720px) {
+  .dash-chip-custom { flex-direction: row; min-height: 52px; gap: 8px; font-size: 14px; }
+}
