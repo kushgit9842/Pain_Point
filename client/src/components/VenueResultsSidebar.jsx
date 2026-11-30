@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ArrowLeft, SlidersHorizontal } from 'lucide-react';
 import VenueCard from './VenueCard';
 import SidebarHeader from './SidebarHeader';
 import FiltersPanel from './FiltersPanel';
@@ -141,6 +141,93 @@ const VenueResultsSidebar = ({
     }
   }, [currentPage]);
 
+  const venueInfo = VENUE_TYPES.find((v) => v.id === placeType);
+  const activeFilterCount = countActiveFilters(filters);
+  const slimBorder = isDark ? '#1e293b' : '#e2e8f0';
+  const slimText = isDark ? '#f8fafc' : '#0f172a';
+  const slimMuted = isDark ? '#94a3b8' : '#64748b';
+  const slimAccent = isDark ? '#60a5fa' : '#2563eb';
+  const slimLimit = [travelLabel, limitLabel].filter(Boolean).join(' · ');
+
+  // The big header (title, who is who, share) scrolls away with the cards
+  const headerBlock = (
+    <>
+        {/* Header */}
+        <SidebarHeader 
+          totalResults={totalResults} 
+          onToggle={onToggle} 
+          isDark={isDark}
+          onToggleDark={onToggleDark}
+          loading={loading}
+          location1={location1}
+          location2={location2}
+          placeType={placeType}
+          summary={[summary, sortBy !== 'fairest' ? 'sorted' : null].filter(Boolean).join(' · ')}
+          activeCount={countActiveFilters(filters)}
+          compact={isMobile}
+          hideFilters={!isMobile}
+          onOpenFilters={() => { setPanelOpen(true); if (isMobile) setSheetState('full'); }}
+          onShare={onShare}
+          extraLocations={extraLocations}
+        />
+
+        {/* Results range */}
+        {!loading && totalResults > 0 && (
+          <div style={{
+            padding: '8px 22px',
+            fontSize: '12px',
+            fontWeight: 600,
+            color: isDark ? '#94a3b8' : '#64748b',
+            borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
+            background: isDark ? '#0c0e17' : 'white'
+          }}>
+            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}{totalAll > totalResults ? ` (${totalAll - totalResults} hidden by filters)` : ''}. Hover a place to see it on the map.
+          </div>
+        )}
+    </>
+  );
+
+  // The slim bar stays on top while the cards scroll (desktop)
+  const slimBar = (
+    <div style={{
+      flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px',
+      borderBottom: `1px solid ${slimBorder}`, background: isDark ? '#0c0e17' : 'white', zIndex: 6,
+    }}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label="New search"
+        title="New search"
+        style={{
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, padding: 0,
+          borderRadius: '50%', background: 'none', border: `1px solid ${slimBorder}`, cursor: 'pointer', color: slimText, flexShrink: 0,
+        }}
+      >
+        <ArrowLeft size={17} />
+      </button>
+      <button
+        type="button"
+        onClick={() => setPanelOpen(true)}
+        aria-haspopup="dialog"
+        style={{
+          flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 12,
+          cursor: 'pointer', textAlign: 'left', color: slimText,
+          background: isDark ? '#111321' : '#f8fafc', border: `1px solid ${slimBorder}`,
+        }}
+      >
+        <SlidersHorizontal size={16} style={{ color: slimAccent, flexShrink: 0 }} />
+        <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <strong style={{ fontWeight: 700 }}>{loading ? 'Searching…' : `${totalResults} ${venueInfo?.plural || 'places'}`}</strong>
+          <span style={{ color: slimMuted }}>{' · '}{slimLimit}</span>
+        </span>
+        {activeFilterCount > 0 && (
+          <span style={{ padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: '#2563eb', color: '#fff' }}>{activeFilterCount}</span>
+        )}
+        <span style={{ fontSize: 12, fontWeight: 600, color: slimAccent }}>Filters</span>
+      </button>
+    </div>
+  );
+
   return (
     <>
       {/* Sidebar */}
@@ -163,37 +250,8 @@ const VenueResultsSidebar = ({
           </div>
         )}
 
-        {/* Header */}
-        <SidebarHeader 
-          totalResults={totalResults} 
-          onToggle={onToggle} 
-          isDark={isDark}
-          onToggleDark={onToggleDark}
-          loading={loading}
-          location1={location1}
-          location2={location2}
-          placeType={placeType}
-          summary={[summary, sortBy !== 'fairest' ? 'sorted' : null].filter(Boolean).join(' · ')}
-          activeCount={countActiveFilters(filters)}
-          compact={isMobile}
-          onOpenFilters={() => { setPanelOpen(true); if (isMobile) setSheetState('full'); }}
-          onShare={onShare}
-          extraLocations={extraLocations}
-        />
-
-        {/* Results range */}
-        {!loading && totalResults > 0 && (
-          <div style={{
-            padding: '8px 22px',
-            fontSize: '12px',
-            fontWeight: 600,
-            color: isDark ? '#94a3b8' : '#64748b',
-            borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
-            background: isDark ? '#0c0e17' : 'white'
-          }}>
-            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}{totalAll > totalResults ? ` (${totalAll - totalResults} hidden by filters)` : ''}. Hover a place to see it on the map.
-          </div>
-        )}
+        {isMobile && headerBlock}
+        {!isMobile && slimBar}
 
         {/* Venue list, with the filters panel opening over it */}
         <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -228,6 +286,7 @@ const VenueResultsSidebar = ({
             padding: '16px 12px'
           }}
         >
+          {!isMobile && <div style={{ margin: '-16px -12px 12px' }}>{headerBlock}</div>}
           {loading ? (
             <div role="status" aria-live="polite">
               <p style={{ margin: '0 4px 12px', fontSize: '13px', fontWeight: 600, color: isDark ? '#94a3b8' : '#64748b' }}>

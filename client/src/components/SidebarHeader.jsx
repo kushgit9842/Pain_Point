@@ -18,6 +18,7 @@ const SidebarHeader = ({
   activeCount = 0,
   onOpenFilters,
   compact = false,
+  hideFilters = false,
   onShare,
   extraLocations = [],
 }) => {
@@ -173,36 +174,40 @@ const SidebarHeader = ({
         ))}
       </div>
 
-      {/* Opens the Refine and sort panel */}
-      <button
-        type="button"
-        onClick={onOpenFilters}
-        aria-haspopup="dialog"
-        style={{
-          marginTop: 14, width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-          padding: '10px 12px', borderRadius: 12, cursor: 'pointer', textAlign: 'left',
-          background: isDark ? '#111321' : '#f8fafc', border: `1px solid ${border}`, color: text,
-        }}
-      >
-        <SlidersHorizontal size={16} style={{ color: accent, flexShrink: 0 }} />
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 13.5, fontWeight: 700 }}>
-            Filters and sort
-            {activeCount > 0 && (
-              <span style={{
-                marginLeft: 8, padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700,
-                background: '#2563eb', color: '#fff',
-              }}>
-                {activeCount}
-              </span>
-            )}
+      {!hideFilters && (
+        <>
+        {/* Opens the Refine and sort panel */}
+        <button
+          type="button"
+          onClick={onOpenFilters}
+          aria-haspopup="dialog"
+          style={{
+            marginTop: 14, width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+            padding: '10px 12px', borderRadius: 12, cursor: 'pointer', textAlign: 'left',
+            background: isDark ? '#111321' : '#f8fafc', border: `1px solid ${border}`, color: text,
+          }}
+        >
+          <SlidersHorizontal size={16} style={{ color: accent, flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+              Filters and sort
+              {activeCount > 0 && (
+                <span style={{
+                  marginLeft: 8, padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+                  background: '#2563eb', color: '#fff',
+                }}>
+                  {activeCount}
+                </span>
+              )}
+            </span>
+            <span style={{ fontSize: 12, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {summary}
+            </span>
           </span>
-          <span style={{ fontSize: 12, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {summary}
-          </span>
-        </span>
-        <ChevronRight size={16} style={{ color: muted, flexShrink: 0 }} />
-      </button>
+          <ChevronRight size={16} style={{ color: muted, flexShrink: 0 }} />
+        </button>
+        </>
+      )}
     </div>
   );
 };
