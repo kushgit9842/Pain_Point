@@ -5,6 +5,8 @@ import { MantineProvider } from "@mantine/core";
 import App from "./App.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import EditorsRecommendation from "./pages/EditorsRecommendation.jsx";
+import { PrivacyPolicy, TermsOfService } from "./pages/Legal.jsx";
+import CookieNotice from "./components/CookieNotice.jsx";
 import "./index.css";
 import "./output.css";
 import "./styles/tokens.css";
@@ -18,7 +20,10 @@ createRoot(document.getElementById("root")).render(
           <Route path="/venues" element={<App />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/editors-recommendation" element={<EditorsRecommendation />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsOfService />} />
         </Routes>
+        <CookieNotice />
       </BrowserRouter>
     </MantineProvider>
   </StrictMode>

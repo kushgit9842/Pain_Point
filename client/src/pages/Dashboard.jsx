@@ -644,6 +644,8 @@ const Dashboard = () => {
         <div className="dash-footer-links">
           <a href="#how" onClick={scrollTo('how')}>How it works</a>
           <a href="#picks" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
+          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>Privacy Policy</a>
+          <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }}>Terms of Service</a>
         </div>
       </footer>
     </div>
