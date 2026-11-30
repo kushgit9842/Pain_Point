@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 import SuggestionDropdown from '../components/SuggestionDropdown';
+import useTheme from '../hooks/useTheme';
 import LocationField from '../components/LocationField';
 import './dashboard.css';
 
@@ -115,19 +116,7 @@ const Dashboard = () => {
   const [highlightedIndex1, setHighlightedIndex1] = useState(-1);
   const [highlightedIndex2, setHighlightedIndex2] = useState(-1);
 
-  const [isDark, setIsDark] = useState(() => {
-    return localStorage.getItem('theme') === 'dark';
-  });
-
-  useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [isDark]);
+  const { isDark, toggleTheme } = useTheme();
 
   const debounce1 = useRef(null);
   const debounce2 = useRef(null);
@@ -353,7 +342,7 @@ const Dashboard = () => {
           <a href="#how" className="dash-nav-link" onClick={scrollTo('how')}>How it works</a>
           <a href="#picks" className="dash-nav-link" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
           <button
-            onClick={() => setIsDark(!isDark)}
+            onClick={toggleTheme}
             className="dash-theme-btn"
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             title={isDark ? 'Light mode' : 'Dark mode'}

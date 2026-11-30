@@ -18,6 +18,7 @@ import VenueResultsSidebar from "./components/VenueResultsSidebar";
 import { Navigation, SlidersHorizontal, Calendar } from "lucide-react";
 import MapControls from "./components/MapControls";
 import "./MapOverlay.css";
+import useTheme from "./hooks/useTheme";
 import { applyVenueView, DEFAULT_FILTERS, SORT_OPTIONS } from "./utils/venueView";
 import { customMapStyle } from "./placeCard/mapStyles";
 
@@ -93,19 +94,7 @@ const App = (props) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
 
-  const [isDark, setIsDark] = useState(() => {
-    return localStorage.getItem('theme') === 'dark';
-  });
-
-  useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [isDark]);
+  const { isDark, toggleTheme } = useTheme();
 
   // On mount, if URL has parameters, auto-trigger a search once places wrap loads
   const autoSearchFired = useRef(false);
@@ -1166,7 +1155,7 @@ const App = (props) => {
             timeDifferenceMargin={timeDifferenceMargin}
             onTimeDifferenceMarginChange={setTimeDifferenceMargin}
             isDark={isDark}
-            onToggleDark={() => setIsDark(!isDark)}
+            onToggleDark={toggleTheme}
             location1={location1}
             location2={location2}
             placeType={placeType}

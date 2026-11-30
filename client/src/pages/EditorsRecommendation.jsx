@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { ArrowLeft, Instagram, Globe, MapPin } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './dashboard.css';
+import useTheme from '../hooks/useTheme';
 
 const slugify = (text) => {
   return text
@@ -216,6 +217,7 @@ const recommendations = [
 
 const EditorsRecommendation = () => {
   const navigate = useNavigate();
+  useTheme(); // applies the saved or device theme on this page too
   const { hash } = useLocation();
 
   useEffect(() => {
