@@ -20,6 +20,7 @@ const SidebarHeader = ({
   onToggleCollapsed,
   summary,
   onShare,
+  extraLocations = [],
 }) => {
   const text = isDark ? '#f8fafc' : '#0f172a';
   const muted = isDark ? '#94a3b8' : '#64748b';
@@ -125,6 +126,15 @@ const SidebarHeader = ({
           </span>
           <span style={{ fontSize: 12, color: muted }}>(Person B)</span>
         </div>
+        {extraLocations.map((loc, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+            {marker('CD'[i], '#2563eb')}
+            <span style={{ fontSize: 13, fontWeight: 600, color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {shortName(loc)}
+            </span>
+            <span style={{ fontSize: 12, color: muted }}>(Person {'CD'[i]})</span>
+          </div>
+        ))}
       </div>
 
       {/* Refine toggle + summary */}

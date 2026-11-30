@@ -629,3 +629,10 @@
   background: #1e2235;
   border-color: #475569;
 }
+/* Three or four people: show everyone's trip in a 2-column grid */
+.venue-card__travel--multi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 20px;
+  border-radius: 24px;
+}

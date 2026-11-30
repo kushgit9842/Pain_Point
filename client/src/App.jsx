@@ -33,6 +33,12 @@ const App = (props) => {
   const [showFilters, setShowFilters] = useState(true);
   const [location1, setLocation1] = useState(() => location.state?.loc1 || new URLSearchParams(window.location.search).get('loc1') || "");
   const [location2, setLocation2] = useState(() => location.state?.loc2 || new URLSearchParams(window.location.search).get('loc2') || "");
+  // People C and D (optional), from a shared link or the landing page
+  const [extraLocations] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    const list = Array.isArray(location.state?.extras) ? location.state.extras : [q.get("loc3"), q.get("loc4")];
+    return list.filter(Boolean).slice(0, 2);
+  });
   const [location1Coords, setLocation1Coords] = useState(null);
   const [location2Coords, setLocation2Coords] = useState(null);
   const [allVenues, setMidwayRestaurants] = useState([]); // everything the server returned
@@ -355,6 +361,23 @@ const App = (props) => {
   };
 
 
+  // People C and D (if any) come with each venue as `participants`
+  const getExtraPeople = (venue) => (venue?.participants || []).slice(2);
+  const makePersonMarker = (position, letter) => new window.google.maps.Marker({
+    position,
+    map,
+    title: `Location ${letter}`,
+    icon: {
+      path: window.google.maps.SymbolPath.CIRCLE,
+      fillColor: "#0B57D0",
+      fillOpacity: 1,
+      strokeColor: "#FFFFFF",
+      strokeWeight: 2,
+      scale: 18
+    },
+    label: { text: letter, color: "white", fontWeight: "bold", fontSize: "14px" }
+  });
+
   // Helper function to show all markers and routes
   const showMarkersForAllPlaces = () => {
     if (!map || !directionsService || !directionsRenderer) return;
@@ -422,6 +445,12 @@ const App = (props) => {
     const bounds = new window.google.maps.LatLngBounds();
     bounds.extend(loc1);
     bounds.extend(loc2);
+
+    const extraPeople = getExtraPeople(midwayRestaurants[0]);
+    extraPeople.forEach((p, i) => {
+      newMarkers.push(makePersonMarker({ lat: p.lat, lng: p.lng }, 'CD'[i]));
+      bounds.extend({ lat: p.lat, lng: p.lng });
+    });
 
     const infoWindow = new window.google.maps.InfoWindow();
 
@@ -509,6 +538,12 @@ const App = (props) => {
     map.fitBounds(bounds);
 
     window.google.maps.event.trigger(map, "resize");
+
+    // With three or more people there is no single A to B route to draw
+    if (extraPeople.length > 0) {
+      directionsRenderer.setDirections({ routes: [] });
+      return;
+    }
 
     // Display route
     const routeOptions = {
@@ -663,7 +698,11 @@ const App = (props) => {
       });
     }
 
-    newMarkers.push(loc1Marker, loc2Marker, selectedMarker);
+    const extraPeople = getExtraPeople(selected);
+    newMarkers.push(
+      loc1Marker, loc2Marker, selectedMarker,
+      ...extraPeople.map((p, i) => makePersonMarker({ lat: p.lat, lng: p.lng }, 'CD'[i]))
+    );
     setMarkers(newMarkers);
     map.setCenter({ lat: selected.lat, lng: selected.lon });
     map.setZoom(16);
@@ -694,8 +733,9 @@ const App = (props) => {
 
     Promise.all([
       getRoutePath(loc1Coords, selectedPlaceCoords),
-      getRoutePath(loc2Coords, selectedPlaceCoords)
-    ]).then(([path1, path2]) => {
+      getRoutePath(loc2Coords, selectedPlaceCoords),
+      ...extraPeople.map((p) => getRoutePath({ lat: p.lat, lng: p.lng }, selectedPlaceCoords))
+    ]).then(([path1, path2, ...extraPaths]) => {
       const loc1Polyline = new window.google.maps.Polyline({
         path: path1,
         geodesic: true,
@@ -719,9 +759,19 @@ const App = (props) => {
         map: map
       });
 
+      const extraColors = ['#7C3AED', '#059669'];
+      const extraPolylines = extraPaths.map((path, i) => new window.google.maps.Polyline({
+        path,
+        geodesic: true,
+        strokeColor: extraColors[i],
+        strokeOpacity: 1.0,
+        strokeWeight: 4,
+        map: map
+      }));
+
       setPolylines(prev => {
         prev.forEach(p => p.setMap(null));
-        return [loc1Polyline, loc2Polyline];
+        return [loc1Polyline, loc2Polyline, ...extraPolylines];
       });
     });
   };
@@ -783,6 +833,7 @@ const App = (props) => {
     const searchState = {
       loc1: loc1Val,
       loc2: loc2Val,
+      extras: extraLocations,
       searchMode,
       travelMode,
       placeType,
@@ -828,6 +879,7 @@ const App = (props) => {
       const requestPayload = {
         location1: location1InputRef.current?.value || location1,
         location2: location2InputRef.current?.value || location2,
+        extraLocations,
         searchMode,
         travelMode,
         departureTime,
@@ -939,6 +991,7 @@ const App = (props) => {
     const p = new URLSearchParams();
     p.set('loc1', location1);
     p.set('loc2', location2);
+    extraLocations.forEach((l, i) => p.set(`loc${i + 3}`, l));
     p.set('travelMode', travelMode);
     p.set('placeType', placeType);
     p.set('searchMode', searchMode);
@@ -955,7 +1008,7 @@ const App = (props) => {
       p.set('time', selectedTime);
     }
     window.history.replaceState(window.history.state, '', `${location.pathname}?${p.toString()}`);
-  }, [location1, location2, travelMode, placeType, searchMode, searchRadius, timeDifferenceMargin, sortBy, venueFilters, selectedDate, selectedTime, location.key]);
+  }, [location1, location2, travelMode, placeType, searchMode, searchRadius, timeDifferenceMargin, sortBy, venueFilters, selectedDate, selectedTime, extraLocations, location.key]);
 
   const showToast = (message) => {
     setShareToast(message);
@@ -1080,6 +1133,7 @@ const App = (props) => {
               state: {
                 loc1: location1,
                 loc2: location2,
+                extras: extraLocations,
                 travelMode: travelMode,
                 placeType: placeType
               }
@@ -1101,6 +1155,7 @@ const App = (props) => {
             filters={venueFilters}
             onFiltersChange={setVenueFilters}
             onShare={handleShareSearch}
+            extraLocations={extraLocations}
             hoveredVenueId={hoveredVenueId}
             itemsPerPage={itemsPerPage}
             loading={loading}
@@ -1155,6 +1210,7 @@ const App = (props) => {
                 state: {
                   loc1: location1,
                   loc2: location2,
+                  extras: extraLocations,
                   travelMode: travelMode,
                   placeType: placeType
                 }
@@ -1175,6 +1231,7 @@ const App = (props) => {
               state: {
                 loc1: location1,
                 loc2: location2,
+                extras: extraLocations,
                 travelMode: travelMode,
                 placeType: placeType
               }

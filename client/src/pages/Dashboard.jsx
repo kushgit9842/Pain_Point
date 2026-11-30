@@ -2,73 +2,13 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight, Search,
-  Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon, LocateFixed, Loader2
+  Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon, LocateFixed, Loader2, Plus
 } from 'lucide-react';
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
+import SuggestionDropdown from '../components/SuggestionDropdown';
+import LocationField from '../components/LocationField';
 import './dashboard.css';
 
-/* ── dropdown components borrowed from location-selector ── */
-const SuggestionItem = ({ s, onSelect, isHighlighted, onHover, isDark }) => {
-  const main = s.structured_formatting?.main_text || s.description.split(',')[0];
-  const secondary = s.structured_formatting?.secondary_text || s.description.split(',').slice(1).join(',').trim();
-  const highlightedBg = isDark ? '#2e334a' : '#f3f3f3';
-  const defaultBg = 'transparent';
-  return (
-    <li
-      className="flex items-center transition-colors dash-suggestion-item"
-      style={{ padding: '12px 20px', cursor: 'pointer', backgroundColor: isHighlighted ? highlightedBg : defaultBg, display: 'flex', gap: '16px' }}
-      onMouseDown={(e) => { e.preventDefault(); onSelect(s); }}
-      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = highlightedBg; onHover(); }}
-      onMouseLeave={(e) => { if (!isHighlighted) e.currentTarget.style.backgroundColor = defaultBg; }}
-    >
-      <div
-        className="flex-shrink-0 flex items-center justify-center rounded-full"
-        style={{ width: 40, height: 40, backgroundColor: isDark ? '#222538' : '#e8e8e8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderRadius: '9999px' }}
-      >
-        <MapPin size={18} color={isDark ? '#3b82f6' : '#000'} />
-      </div>
-      <div className="flex flex-col flex-1 min-w-0" style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, textAlign: 'left' }}>
-        <span className="truncate" style={{ fontSize: 15, fontWeight: 700, color: isDark ? '#fff' : '#000', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{main}</span>
-        {secondary && (
-          <span className="truncate" style={{ fontSize: 13, fontWeight: 400, color: isDark ? '#94a3b8' : '#6b6b6b', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{secondary}</span>
-        )}
-      </div>
-    </li>
-  );
-};
-
-const Dropdown = ({ options, onSelect, highlightedIndex, setHighlightedIndex, isDark }) =>
-  options.length > 0 ? (
-    <div
-      style={{
-        position: 'absolute',
-        left: 0, right: 0, top: '100%',
-        marginTop: 4,
-        backgroundColor: isDark ? '#111321' : '#fff',
-        borderRadius: 16,
-        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 16px rgba(0,0,0,0.14)',
-        zIndex: 50,
-        maxHeight: 340,
-        overflowY: 'auto',
-        border: isDark ? '1px solid #1e293b' : 'none',
-      }}
-    >
-      <ul style={{ padding: '4px 0', margin: 0, listStyle: 'none' }}>
-        {options.map((s, i) => (
-          <SuggestionItem
-            key={i}
-            s={s}
-            onSelect={onSelect}
-            isHighlighted={i === highlightedIndex}
-            onHover={() => setHighlightedIndex(i)}
-            isDark={isDark}
-          />
-        ))}
-      </ul>
-    </div>
-  ) : null;
-
-/* ── Custom Calendar Popup ── */
 const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeMin, amPm, setAmPm, onClose }) => {
   const [currentMonth, setCurrentMonth] = useState(date);
   
@@ -156,6 +96,12 @@ const Dashboard = () => {
   const [showError, setShowError] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
+  // Up to two more people (C and D), from a shared link or when coming back from the results
+  const [extras, setExtras] = useState(() => {
+    const q = new URLSearchParams(location.search);
+    const list = Array.isArray(location.state?.extras) ? location.state.extras : [q.get('loc3'), q.get('loc4')];
+    return list.filter(Boolean).slice(0, 2).map((v) => ({ query: v, loc: v }));
+  });
   const [loc1, setLoc1] = useState(stateLoc1);
   const [loc2, setLoc2] = useState(stateLoc2);
 
@@ -312,7 +258,7 @@ const Dashboard = () => {
 
 
   const handleFindMidway = () => {
-    if (!loc1.trim() || !loc2.trim()) return;
+    if (!loc1.trim() || !loc2.trim() || extras.some((e) => !e.loc.trim())) return;
 
     const year = scheduleDate.getFullYear();
     const month = String(scheduleDate.getMonth() + 1).padStart(2, '0');
@@ -333,12 +279,16 @@ const Dashboard = () => {
       time: outTime
     });
     
+    extras.forEach((e, i) => params.set(`loc${i + 3}`, e.loc.trim()));
+
     navigate(`/venues?${params.toString()}`);
   };
 
   const selectedVenue = VENUE_TYPES.find((v) => v.id === placeType);
   const selectedTravel = TRAVEL_MODES.find((t) => t.id === travelMode);
-  const bothFilled = loc1.trim() && loc2.trim();
+  const bothFilled = loc1.trim() && loc2.trim() && extras.every((e) => e.loc.trim());
+  const placeNames = [query1, query2, ...extras.map((e) => e.query)].map((q) => q.split(',')[0]);
+  const joinNames = (names) => names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
   const onFind = () => {
     if (!bothFilled) { setShowError(true); return; }
@@ -416,14 +366,14 @@ const Dashboard = () => {
       {/* ─── Hero + planner ─── */}
       <section className="dash-hero2">
         <h1>Find the fairest place to <span>meet up</span>.</h1>
-        <p>Enter where you are both starting. We suggest places that are about the same trip for each of you.</p>
+        <p>Enter where everyone is starting. We suggest places that are about the same trip for each of you.</p>
 
         <div className="dash-plan">
           {/* Step 1 */}
           <div className="dash-step">
             <div className="dash-step-head">
               <span className="dash-step-num">1</span>
-              <h2>Where are you both starting?</h2>
+              <h2>Where is everyone starting from?</h2>
               <button type="button" className="dash-link-btn" onClick={tryExample}>Try an example</button>
             </div>
             <div className="dash-locs">
@@ -455,7 +405,7 @@ const Dashboard = () => {
                   </button>
                 )}
                 {focused1 && (
-                  <Dropdown options={options1} onSelect={select1} highlightedIndex={highlightedIndex1} setHighlightedIndex={setHighlightedIndex1} isDark={isDark} />
+                  <SuggestionDropdown options={options1} onSelect={select1} highlightedIndex={highlightedIndex1} setHighlightedIndex={setHighlightedIndex1} isDark={isDark} />
                 )}
               </div>
 
@@ -495,15 +445,37 @@ const Dashboard = () => {
                   </button>
                 )}
                 {focused2 && (
-                  <Dropdown options={options2} onSelect={select2} highlightedIndex={highlightedIndex2} setHighlightedIndex={setHighlightedIndex2} isDark={isDark} />
+                  <SuggestionDropdown options={options2} onSelect={select2} highlightedIndex={highlightedIndex2} setHighlightedIndex={setHighlightedIndex2} isDark={isDark} />
                 )}
               </div>
             </div>
+            {extras.length > 0 && (
+              <div className="dash-extras">
+                {extras.map((e, i) => (
+                  <LocationField
+                    key={i}
+                    id={`loc${i + 3}`}
+                    label={`Person ${'CD'[i]}`}
+                    value={e.query}
+                    error={showError && !e.loc.trim()}
+                    isDark={isDark}
+                    onTextChange={(text) => { setExtras((prev) => prev.map((x, j) => j === i ? { query: text, loc: '' } : x)); setShowError(false); }}
+                    onSelect={(addr) => setExtras((prev) => prev.map((x, j) => j === i ? { query: addr, loc: addr } : x))}
+                    onRemove={() => setExtras((prev) => prev.filter((_, j) => j !== i))}
+                  />
+                ))}
+              </div>
+            )}
+            {extras.length < 2 && (
+              <button type="button" className="dash-add-person" onClick={() => setExtras((prev) => [...prev, { query: '', loc: '' }])}>
+                <Plus size={15} /> Add another person
+              </button>
+            )}
             {locateError && (
               <p className="dash-error" role="alert">{locateError}</p>
             )}
             {showError && !bothFilled && (
-              <p className="dash-error" role="alert">Please choose both locations from the suggestions to continue.</p>
+              <p className="dash-error" role="alert">Please choose every location from the suggestions to continue.</p>
             )}
           </div>
 
@@ -580,8 +552,8 @@ const Dashboard = () => {
           <div className="dash-submit">
             <p className="dash-summary">
               {bothFilled
-                ? <>Looking for <strong>{selectedVenue?.label.toLowerCase()}</strong> halfway between <strong>{query1.split(',')[0]}</strong> and <strong>{query2.split(',')[0]}</strong> by <strong>{selectedTravel?.label.toLowerCase()}</strong>.</>
-                : <>Add both locations to see {selectedVenue?.label.toLowerCase()} suggestions.</>}
+                ? <>Looking for <strong>{selectedVenue?.label.toLowerCase()}</strong> in the middle of <strong>{joinNames(placeNames)}</strong> by <strong>{selectedTravel?.label.toLowerCase()}</strong>.</>
+                : <>Add all locations to see {selectedVenue?.label.toLowerCase()} suggestions.</>}
             </p>
             <button type="button" className="dash-find-btn" onClick={onFind}>
               <Search size={18} />

@@ -85,6 +85,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
     travel_time_from_loc2_min,
     travel_distance_from_loc1_km,
     travel_distance_from_loc2_km,
+    participants,
   } = locationInfo || {};
 
   /* ── Handlers ───────────────────────────────────────────── */
@@ -321,7 +322,22 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
       )}
 
       {/* ── Travel Info Pill ── */}
-      {locationInfo && (
+      {locationInfo && participants && participants.length > 2 && (
+        <div className="venue-card__travel venue-card__travel--multi">
+          {participants.map((p, i) => (
+            <div className="venue-card__travel-person" key={i}>
+              <span className="venue-card__travel-label">Person {String.fromCharCode(65 + i)}</span>
+              <span className="venue-card__travel-value">
+                {p.travel_time_min ?? "—"}m
+                <span className="venue-card__travel-pipe"> | </span>
+                {p.travel_distance_km ?? "—"}km
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {locationInfo && !(participants && participants.length > 2) && (
         <div className="venue-card__travel">
           <div className="venue-card__travel-person">
             <span className="venue-card__travel-label">Person A</span>

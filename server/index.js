@@ -390,6 +390,37 @@ app.get("/api/autocomplete", async (req, res) => {
   res.json({ predictions });
 });
 
+/**
+ * Fair meeting centre for 2 to 4 people.
+ * Two people: the simple midpoint. Three or more: the geometric median
+ * (the point with the smallest total distance to everyone), found with
+ * Weiszfeld's algorithm, which is fairer than a plain average.
+ */
+function findCenter(points) {
+  const avg = {
+    lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
+    lng: points.reduce((sum, p) => sum + p.lng, 0) / points.length,
+  };
+  if (points.length < 3) return avg;
+
+  let center = { ...avg };
+  for (let i = 0; i < 50; i++) {
+    let num = { lat: 0, lng: 0 };
+    let den = 0;
+    for (const p of points) {
+      const d = Math.hypot(p.lat - center.lat, p.lng - center.lng) || 1e-9;
+      num.lat += p.lat / d;
+      num.lng += p.lng / d;
+      den += 1 / d;
+    }
+    const next = { lat: num.lat / den, lng: num.lng / den };
+    const moved = Math.hypot(next.lat - center.lat, next.lng - center.lng);
+    center = next;
+    if (moved < 1e-7) break;
+  }
+  return center;
+}
+
 // API endpoint: turn the browser's coordinates into a readable address
 app.get("/api/reverse_geocode", async (req, res) => {
   const lat = Number(req.query.lat);
@@ -421,6 +452,7 @@ app.post("/api/find_midway_restaurant", async (req, res) => {
   const {
     location1,
     location2,
+    extraLocations,
     searchMode,
     searchRadius,
     timeDifferenceMargin,
@@ -440,6 +472,15 @@ app.post("/api/find_midway_restaurant", async (req, res) => {
     return res.status(400).json({ error: "Please provide both locations." });
   }
 
+  // Up to two more people can join (C and D)
+  const extras = Array.isArray(extraLocations)
+    ? extraLocations.filter((l) => typeof l === "string" && l.trim()).map((l) => l.trim().slice(0, 300))
+    : [];
+  if (extras.length > 2) {
+    return res.status(400).json({ error: "You can compare at most 4 locations." });
+  }
+  const locationNames = [location1, location2, ...extras];
+
   // Validate that the correct parameter is provided based on searchMode
   if (searchMode === 'time' && timeDifferenceMargin === undefined) {
     return res.status(400).json({ error: "timeDifferenceMargin is required when searchMode is 'time'." });
@@ -450,22 +491,16 @@ app.post("/api/find_midway_restaurant", async (req, res) => {
   }
 
   try {
-    // 1. Geocode both locations
-    const loc1Coords = await geocodeAddress(location1);
-    const loc2Coords = await geocodeAddress(location2);
-
-    if (!loc1Coords) {
-      return res.status(404).json({ error: "Could not find Location 1." });
+    // 1. Geocode every location
+    const allCoords = await Promise.all(locationNames.map((name) => geocodeAddress(name)));
+    const missing = allCoords.findIndex((c) => !c);
+    if (missing !== -1) {
+      return res.status(404).json({ error: `Could not find Location ${missing + 1}.` });
     }
-    if (!loc2Coords) {
-      return res.status(404).json({ error: "Could not find Location 2." });
-    }
+    const [loc1Coords, loc2Coords] = allCoords;
 
-    // 2. Find midpoint - simple average for now
-    const midpoint = {
-      lat: (loc1Coords.lat + loc2Coords.lat) / 2,
-      lng: (loc1Coords.lng + loc2Coords.lng) / 2,
-    };
+    // 2. Find the fair centre of everyone
+    const midpoint = findCenter(allCoords);
 
     // Determine search radius based on mode
     // For distance mode: use the provided searchRadius
@@ -496,26 +531,17 @@ app.post("/api/find_midway_restaurant", async (req, res) => {
         if (placeDetails) {
           // Calculate travel times and distances from both locations to the current place
           console.log('place details', placeDetails)
-          const travel1 = await getTravelDetails(
-            loc1Coords,
-            { lat: placeDetails.lat, lng: placeDetails.lon },
-            travelMode,
-            departureTime
-          );
-          const travel2 = await getTravelDetails(
-            loc2Coords,
-            { lat: placeDetails.lat, lng: placeDetails.lon },
-            travelMode,
-            departureTime
+          const placeCoords = { lat: placeDetails.lat, lng: placeDetails.lon };
+          const travels = await Promise.all(
+            allCoords.map((from) => getTravelDetails(from, placeCoords, travelMode, departureTime))
           );
 
-          if (travel1 && travel2) {
-            const timeDifference = Math.abs(
-              travel1.duration_min - travel2.duration_min
-            );
-            const distanceDifference = Math.abs(
-              travel1.distance_km - travel2.distance_km
-            );
+          if (travels.every(Boolean)) {
+            const durations = travels.map((t) => t.duration_min);
+            const distances = travels.map((t) => Number(t.distance_km));
+            const timeDifference = Math.max(...durations) - Math.min(...durations);
+            const distanceDifference = Math.max(...distances) - Math.min(...distances);
+            const [travel1, travel2] = travels;
 
             restaurantsWithDetails.push({
               ...placeDetails, // Spread all fetched details
@@ -529,6 +555,13 @@ app.post("/api/find_midway_restaurant", async (req, res) => {
               loc1_lon: loc1Coords.lng,
               loc2_lat: loc2Coords.lat,
               loc2_lon: loc2Coords.lng,
+              // Everyone (A, B and up to C, D), in order
+              participants: allCoords.map((coords, i) => ({
+                lat: coords.lat,
+                lng: coords.lng,
+                travel_time_min: travels[i].duration_min,
+                travel_distance_km: travels[i].distance_km,
+              })),
             });
           }
         }

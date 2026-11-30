@@ -1945,3 +1945,32 @@ body { width: 100%; }
 @keyframes dash-spin { to { transform: rotate(360deg); } }
 .dark .dash-locate-btn { color: #93c5fd; background: #172554; border-color: #1e3a8a; }
 .dark .dash-locate-btn:hover:not(:disabled) { background: #1e3a8a; }
+
+/* ─── Extra people ─── */
+.dash-extras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.dash-add-person {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563eb;
+  background: transparent;
+  border: 1.5px dashed #93c5fd;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.dash-add-person:hover { background: #eff6ff; }
+.dark .dash-add-person { color: #93c5fd; border-color: #1e3a8a; }
+.dark .dash-add-person:hover { background: #172554; }
+@media (max-width: 720px) {
+  .dash-extras { grid-template-columns: 1fr; }
+}
