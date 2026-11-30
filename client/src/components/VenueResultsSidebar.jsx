@@ -2,8 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import VenueCard from './VenueCard';
 import SidebarHeader from './SidebarHeader';
-import SidebarFilters from './SidebarFilters';
-import ResultsControls from './ResultsControls';
+import FiltersPanel from './FiltersPanel';
 import { countActiveFilters, DEFAULT_FILTERS } from '../utils/venueView';
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 
@@ -45,8 +44,8 @@ const VenueResultsSidebar = ({
   extraLocations
 }) => {
   const listContainerRef = useRef(null);
-  // Start with the refine controls hidden on short screens so the results stay visible.
-  const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && window.innerHeight < 800);
+  // The refine and sort controls live in a pop-up panel over the list
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const venueLabel = VENUE_TYPES.find((v) => v.id === placeType)?.label;
   const travelLabel = TRAVEL_MODES.find((t) => t.id === travelMode)?.label;
@@ -96,37 +95,12 @@ const VenueResultsSidebar = ({
           location1={location1}
           location2={location2}
           placeType={placeType}
-          onPlaceTypeChange={onPlaceTypeChange}
-          travelMode={travelMode}
-          onTravelModeChange={onTravelModeChange}
-          collapsed={collapsed}
-          onToggleCollapsed={() => setCollapsed((c) => !c)}
-          summary={summary}
+          summary={[summary, sortBy !== 'fairest' ? 'sorted' : null].filter(Boolean).join(' · ')}
+          activeCount={countActiveFilters(filters)}
+          onOpenFilters={() => setPanelOpen(true)}
           onShare={onShare}
           extraLocations={extraLocations}
         />
-
-        {/* Filter Controls */}
-        {!collapsed && <SidebarFilters
-          searchMode={searchMode}
-          onSearchModeChange={onSearchModeChange}
-          searchRadius={searchRadius}
-          onSearchRadiusChange={onSearchRadiusChange}
-          timeDifferenceMargin={timeDifferenceMargin}
-          onTimeDifferenceMarginChange={onTimeDifferenceMarginChange}
-          isDark={isDark}
-        />}
-
-        {/* Sort and filter */}
-        {!loading && totalAll > 0 && (
-          <ResultsControls
-            sortBy={sortBy}
-            onSortChange={onSortChange}
-            filters={filters}
-            onFiltersChange={onFiltersChange}
-            isDark={isDark}
-          />
-        )}
 
         {/* Results range */}
         {!loading && totalResults > 0 && (
@@ -142,8 +116,32 @@ const VenueResultsSidebar = ({
           </div>
         )}
 
-        {/* Venue List */}
-        <div 
+        {/* Venue list, with the filters panel opening over it */}
+        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {panelOpen && (
+          <FiltersPanel
+            isDark={isDark}
+            onClose={() => setPanelOpen(false)}
+            loading={loading}
+            resultCount={totalResults}
+            placeType={placeType}
+            onPlaceTypeChange={onPlaceTypeChange}
+            travelMode={travelMode}
+            onTravelModeChange={onTravelModeChange}
+            searchMode={searchMode}
+            onSearchModeChange={onSearchModeChange}
+            searchRadius={searchRadius}
+            onSearchRadiusChange={onSearchRadiusChange}
+            timeDifferenceMargin={timeDifferenceMargin}
+            onTimeDifferenceMarginChange={onTimeDifferenceMarginChange}
+            showResultControls={!loading && totalAll > 0}
+            sortBy={sortBy}
+            onSortChange={onSortChange}
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+          />
+        )}
+        <div
           ref={listContainerRef}
           style={{
             flex: 1,
@@ -307,6 +305,7 @@ const VenueResultsSidebar = ({
               </button>
             </div>
           )}
+        </div>
         </div>
       </div>
     </>

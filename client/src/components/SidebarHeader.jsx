@@ -1,6 +1,6 @@
 import React from 'react'
-import { Sun, Moon, ArrowLeft, SlidersHorizontal, ChevronDown, ChevronUp, Share2 } from 'lucide-react'
-import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions'
+import { Sun, Moon, ArrowLeft, SlidersHorizontal, ChevronRight, Share2 } from 'lucide-react'
+import { VENUE_TYPES } from '../constants/searchOptions'
 
 const shortName = (value) => (value || '').split(',')[0].trim();
 
@@ -13,12 +13,9 @@ const SidebarHeader = ({
   location1,
   location2,
   placeType,
-  onPlaceTypeChange,
-  travelMode,
-  onTravelModeChange,
-  collapsed,
-  onToggleCollapsed,
   summary,
+  activeCount = 0,
+  onOpenFilters,
   onShare,
   extraLocations = [],
 }) => {
@@ -42,22 +39,6 @@ const SidebarHeader = ({
       {letter}
     </span>
   );
-
-  const chip = (active) => ({
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 6,
-    padding: '7px 12px',
-    borderRadius: 999,
-    fontSize: 13,
-    fontWeight: 600,
-    whiteSpace: 'nowrap',
-    cursor: 'pointer',
-    flexShrink: 0,
-    border: `1.5px solid ${active ? accent : border}`,
-    background: active ? (isDark ? '#172554' : '#eff6ff') : 'transparent',
-    color: active ? (isDark ? '#93c5fd' : '#1d4ed8') : (isDark ? '#cbd5e1' : '#475569'),
-  });
 
   return (
     <div style={{ padding: '16px 20px 14px', borderBottom: `1px solid ${border}` }}>
@@ -137,66 +118,36 @@ const SidebarHeader = ({
         ))}
       </div>
 
-      {/* Refine toggle + summary */}
+      {/* Opens the Refine and sort panel */}
       <button
         type="button"
-        onClick={onToggleCollapsed}
-        aria-expanded={!collapsed}
+        onClick={onOpenFilters}
+        aria-haspopup="dialog"
         style={{
-          marginTop: 14, width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-          padding: '9px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
+          marginTop: 14, width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+          padding: '10px 12px', borderRadius: 12, cursor: 'pointer', textAlign: 'left',
           background: isDark ? '#111321' : '#f8fafc', border: `1px solid ${border}`, color: text,
         }}
       >
-        <SlidersHorizontal size={15} style={{ color: accent, flexShrink: 0 }} />
-        <span style={{ flex: 1, fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {collapsed ? summary : 'Refine your search'}
+        <SlidersHorizontal size={16} style={{ color: accent, flexShrink: 0 }} />
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+            Filters and sort
+            {activeCount > 0 && (
+              <span style={{
+                marginLeft: 8, padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+                background: '#2563eb', color: '#fff',
+              }}>
+                {activeCount}
+              </span>
+            )}
+          </span>
+          <span style={{ fontSize: 12, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {summary}
+          </span>
         </span>
-        <span style={{ fontSize: 12, fontWeight: 600, color: accent }}>{collapsed ? 'Change' : 'Hide'}</span>
-        {collapsed ? <ChevronDown size={14} style={{ color: accent }} /> : <ChevronUp size={14} style={{ color: accent }} />}
+        <ChevronRight size={16} style={{ color: muted, flexShrink: 0 }} />
       </button>
-
-      {!collapsed && (
-        <div>
-        {/* Quick change: place type */}
-        <p style={{ margin: '14px 0 6px', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: muted }}>
-          Looking for
-        </p>
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none', msOverflowStyle: 'none' }} role="radiogroup" aria-label="Place type">
-          {VENUE_TYPES.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={placeType === id}
-              onClick={() => placeType !== id && onPlaceTypeChange(id)}
-              style={chip(placeType === id)}
-            >
-              <Icon size={14} /> {label}
-            </button>
-          ))}
-        </div>
-  
-        {/* Quick change: travel mode */}
-        <p style={{ margin: '10px 0 6px', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: muted }}>
-          Travelling by
-        </p>
-        <div style={{ display: 'flex', gap: 6 }} role="radiogroup" aria-label="Travel mode">
-          {TRAVEL_MODES.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={travelMode === id}
-              onClick={() => travelMode !== id && onTravelModeChange(id)}
-              style={chip(travelMode === id)}
-            >
-              <Icon size={14} /> {label}
-            </button>
-          ))}
-        </div>
-        </div>
-      )}
     </div>
   );
 };
