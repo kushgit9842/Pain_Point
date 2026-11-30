@@ -42,11 +42,90 @@ const VenueResultsSidebar = ({
   filters,
   onFiltersChange,
   onShare,
-  extraLocations
+  extraLocations,
+  isMobile = false
 }) => {
   const listContainerRef = useRef(null);
   // The refine and sort controls live in a pop-up panel over the list
   const [panelOpen, setPanelOpen] = useState(false);
+
+  // Phones: the results sit in a bottom sheet that can be dragged between three heights
+  const [sheetState, setSheetState] = useState('half'); // 'peek' | 'half' | 'full'
+  const [dragH, setDragH] = useState(null);
+  const [vh, setVh] = useState(() => window.innerHeight);
+  const drag = useRef({ startY: 0, startH: 0, moved: false });
+  useEffect(() => {
+    const onResize = () => setVh(window.innerHeight);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const sheetHeights = { peek: 176, half: Math.round(vh * 0.5), full: Math.round(vh * 0.92) };
+  const currentH = dragH ?? sheetHeights[sheetState];
+  // Open a venue: shrink the sheet so the route on the map is visible
+  useEffect(() => {
+    if (!isMobile) return;
+    setSheetState(selectedVenueId ? 'peek' : 'half');
+  }, [selectedVenueId, isMobile]);
+
+  const onHandleDown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { startY: e.clientY, startH: currentH, moved: false };
+    setDragH(currentH);
+  };
+  const onHandleMove = (e) => {
+    if (dragH === null) return;
+    if (Math.abs(e.clientY - drag.current.startY) > 4) drag.current.moved = true;
+    const next = drag.current.startH + (drag.current.startY - e.clientY);
+    setDragH(Math.max(120, Math.min(next, sheetHeights.full)));
+  };
+  const onHandleUp = () => {
+    if (dragH === null) return;
+    const order = ['peek', 'half', 'full'];
+    if (!drag.current.moved) {
+      // a tap on the handle steps to the next height
+      setSheetState(order[(order.indexOf(sheetState) + 1) % order.length]);
+    } else {
+      setSheetState(order.reduce((best, k) => (Math.abs(sheetHeights[k] - dragH) < Math.abs(sheetHeights[best] - dragH) ? k : best), 'half'));
+    }
+    setDragH(null);
+  };
+
+  const desktopStyle = {
+    position: 'fixed',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 'min(30vw, 550px)',
+    minWidth: '320px',
+    background: isDark ? '#0c0e17' : 'white',
+    borderRight: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
+    transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
+    transition: 'transform 0.3s ease',
+    zIndex: 9999,
+    display: 'flex',
+    flexDirection: 'column',
+    boxShadow: isDark ? '4px 0 20px rgba(0,0,0,0.5)' : '4px 0 12px rgba(0,0,0,0.08)',
+    isolation: 'isolate'
+  };
+  const sheetStyle = {
+    position: 'fixed',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    minWidth: 0,
+    height: currentH,
+    background: isDark ? '#0c0e17' : 'white',
+    borderTop: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
+    borderRadius: '20px 20px 0 0',
+    transition: dragH === null ? 'height 0.25s ease' : 'none',
+    zIndex: 9999,
+    display: 'flex',
+    flexDirection: 'column',
+    boxShadow: isDark ? '0 -8px 30px rgba(0,0,0,0.6)' : '0 -8px 30px rgba(15,23,42,0.18)',
+    isolation: 'isolate',
+    overflow: 'hidden'
+  };
 
   const venueLabel = VENUE_TYPES.find((v) => v.id === placeType)?.label;
   const travelLabel = TRAVEL_MODES.find((t) => t.id === travelMode)?.label;
@@ -67,24 +146,22 @@ const VenueResultsSidebar = ({
       {/* Sidebar */}
       <div
         className="venue-results-sidebar"
-        style={{
-          position: 'fixed',
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 'min(30vw, 550px)',
-          minWidth: '320px',
-          background: isDark ? '#0c0e17' : 'white',
-          borderRight: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
-          transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
-          transition: 'transform 0.3s ease',
-          zIndex: 9999,
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: isDark ? '4px 0 20px rgba(0,0,0,0.5)' : '4px 0 12px rgba(0,0,0,0.08)',
-          isolation: 'isolate'
-        }}
+        style={isMobile ? sheetStyle : desktopStyle}
       >
+        {/* Drag handle (phones) */}
+        {isMobile && (
+          <div
+            onPointerDown={onHandleDown}
+            onPointerMove={onHandleMove}
+            onPointerUp={onHandleUp}
+            onPointerCancel={onHandleUp}
+            role="button"
+            aria-label="Drag to resize the results. Tap to step through sizes."
+            style={{ padding: '10px 0 8px', cursor: 'grab', touchAction: 'none', flexShrink: 0, display: 'flex', justifyContent: 'center' }}
+          >
+            <span style={{ width: 40, height: 5, borderRadius: 999, background: isDark ? '#475569' : '#cbd5e1' }} />
+          </div>
+        )}
 
         {/* Header */}
         <SidebarHeader 
@@ -98,7 +175,8 @@ const VenueResultsSidebar = ({
           placeType={placeType}
           summary={[summary, sortBy !== 'fairest' ? 'sorted' : null].filter(Boolean).join(' · ')}
           activeCount={countActiveFilters(filters)}
-          onOpenFilters={() => setPanelOpen(true)}
+          compact={isMobile}
+          onOpenFilters={() => { setPanelOpen(true); if (isMobile) setSheetState('full'); }}
           onShare={onShare}
           extraLocations={extraLocations}
         />

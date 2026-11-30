@@ -116,3 +116,15 @@ h1, h2, h3, h4, h5, h6,
   .mm-skel { animation: none; }
   .mm-spinner { animation-duration: 2s; }
 }
+
+/* Touch screens: make the results controls easy to tap */
+@media (max-width: 768px), (pointer: coarse) {
+  .mm-tap button,
+  .mm-tap select {
+    min-height: 44px;
+  }
+  .mm-tap [role="radio"] {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+}

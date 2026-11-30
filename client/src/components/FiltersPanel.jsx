@@ -67,6 +67,7 @@ const FiltersPanel = ({
   return (
     <div
       role="dialog"
+      className="mm-tap"
       aria-label="Refine and sort"
       style={{
         position: 'absolute',

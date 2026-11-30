@@ -19,6 +19,7 @@ import { Navigation, SlidersHorizontal, Calendar } from "lucide-react";
 import MapControls from "./components/MapControls";
 import "./MapOverlay.css";
 import useTheme from "./hooks/useTheme";
+import useMediaQuery from "./hooks/useMediaQuery";
 import { PERSON_COLORS } from "./constants/people";
 import { applyVenueView, DEFAULT_FILTERS, SORT_OPTIONS } from "./utils/venueView";
 import { customMapStyle } from "./placeCard/mapStyles";
@@ -96,6 +97,7 @@ const App = (props) => {
   const [itemsPerPage, setItemsPerPage] = useState(5);
 
   const { isDark, toggleTheme } = useTheme();
+  const isMobile = useMediaQuery("(max-width: 768px)");
 
   // On mount, if URL has parameters, auto-trigger a search once places wrap loads
   const autoSearchFired = useRef(false);
@@ -127,7 +129,6 @@ const App = (props) => {
   // Sidebar state
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [hoveredVenueId, setHoveredVenueId] = useState(null);
-  const [mobileViewMode, setMobileViewMode] = useState('list'); // 'list' | 'map'
 
   // Custom Map Controls State
   const [mapType, setMapType] = useState('roadmap');
@@ -362,7 +363,8 @@ const App = (props) => {
 
   // Keep markers clear of the results sidebar (left) and the controls (right)
   const getMapPadding = () => {
-    if (window.innerWidth <= 768) return { top: 60, right: 40, bottom: 60, left: 40 };
+    // Phones: the results sheet covers the bottom, so keep the markers in the top half
+    if (window.innerWidth <= 768) return { top: 70, right: 24, bottom: isDetailedView ? 230 : Math.round(window.innerHeight * 0.5) + 20, left: 24 };
     const sidebar = Math.max(320, Math.min(window.innerWidth * 0.3, 550));
     return { top: 70, right: 90, bottom: 60, left: sidebar + 40 };
   };
@@ -1159,7 +1161,7 @@ const App = (props) => {
         {(allVenues.length > 0 || loading) && (
           <VenueResultsSidebar
             venues={currentItems}
-            isOpen={isSidebarOpen && mobileViewMode === 'list'}
+            isOpen={isSidebarOpen}
             onToggle={() => navigate('/dashboard', {
               state: {
                 loc1: location1,
@@ -1187,6 +1189,7 @@ const App = (props) => {
             onFiltersChange={setVenueFilters}
             onShare={handleShareSearch}
             extraLocations={extraLocations}
+            isMobile={isMobile}
             hoveredVenueId={hoveredVenueId}
             itemsPerPage={itemsPerPage}
             loading={loading}
@@ -1279,7 +1282,7 @@ const App = (props) => {
 
       {/* Modal/Detail Overlays */}
       {isDetailedView && (
-        <div style={{ position: "fixed", top: "24px", left: "calc(min(30vw, 550px) + 24px)", zIndex: 10000 }}>
+        <div style={{ position: "fixed", top: "24px", left: isMobile ? "16px" : "calc(min(30vw, 550px) + 24px)", zIndex: 10000 }}>
           <button
             onClick={() => {
               console.log('Resetting view');
@@ -1296,46 +1299,6 @@ const App = (props) => {
         </div>
       )}
 
-      {/* Mobile Map/List Toggle */}
-      <div 
-        className="mobile-toggle-btn"
-        style={{
-          position: 'fixed',
-          bottom: '24px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 10006,
-        }}
-      >
-        <button
-          onClick={() => setMobileViewMode(prev => prev === 'list' ? 'map' : 'list')}
-          style={{
-            background: '#2563eb',
-            color: 'white',
-            padding: '12px 24px',
-            borderRadius: '9999px',
-            fontWeight: 'bold',
-            fontSize: '16px',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            border: '2px solid white',
-            cursor: 'pointer'
-          }}
-        >
-          {mobileViewMode === 'list' ? (
-            <><span>🗺️</span> Map View</>
-          ) : (
-            <><span>📋</span> List View</>
-          )}
-        </button>
-      </div>
-      <style>{`
-        @media (min-width: 768px) {
-          .mobile-toggle-btn { display: none !important; }
-        }
-      `}</style>
     </div>
   );
 };
