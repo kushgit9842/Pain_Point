@@ -186,6 +186,12 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
               </span>
             )}
 
+            {(locationInfo?.price_level ?? placeData?.price_level) > 0 && (
+              <span className="venue-card__price" title="Price level">
+                {"₹".repeat(locationInfo?.price_level ?? placeData?.price_level)}
+              </span>
+            )}
+
             {openStatus && (
               <span
                 className={`venue-card__status ${openStatus.isOpen

@@ -4,7 +4,7 @@ import VenueCard from './VenueCard';
 import SidebarHeader from './SidebarHeader';
 import FiltersPanel from './FiltersPanel';
 import VenueCardSkeleton from './VenueCardSkeleton';
-import { countActiveFilters, DEFAULT_FILTERS } from '../utils/venueView';
+import { SORT_OPTIONS } from '../utils/venueView';
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 
 const VenueResultsSidebar = ({ 
@@ -39,10 +39,9 @@ const VenueResultsSidebar = ({
   totalAll,
   sortBy,
   onSortChange,
-  filters,
-  onFiltersChange,
   onShare,
   extraLocations,
+  priceAvailable = true,
   isMobile = false
 }) => {
   const listContainerRef = useRef(null);
@@ -142,12 +141,12 @@ const VenueResultsSidebar = ({
   }, [currentPage]);
 
   const venueInfo = VENUE_TYPES.find((v) => v.id === placeType);
-  const activeFilterCount = countActiveFilters(filters);
+  const sortLabel = sortBy !== 'default' ? SORT_OPTIONS.find((o) => o.id === sortBy)?.label : null;
   const slimBorder = isDark ? '#1e293b' : '#e2e8f0';
   const slimText = isDark ? '#f8fafc' : '#0f172a';
   const slimMuted = isDark ? '#94a3b8' : '#64748b';
   const slimAccent = isDark ? '#60a5fa' : '#2563eb';
-  const slimLimit = [travelLabel, limitLabel].filter(Boolean).join(' · ');
+  const slimLimit = [travelLabel, limitLabel, sortLabel].filter(Boolean).join(' · ');
 
   // The big header (title, who is who, share) scrolls away with the cards
   const headerBlock = (
@@ -162,8 +161,7 @@ const VenueResultsSidebar = ({
           location1={location1}
           location2={location2}
           placeType={placeType}
-          summary={[summary, sortBy !== 'fairest' ? 'sorted' : null].filter(Boolean).join(' · ')}
-          activeCount={countActiveFilters(filters)}
+          summary={[summary, sortLabel].filter(Boolean).join(' · ')}
           compact={isMobile}
           hideFilters={!isMobile}
           onOpenFilters={() => { setPanelOpen(true); if (isMobile) setSheetState('full'); }}
@@ -181,7 +179,7 @@ const VenueResultsSidebar = ({
             borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
             background: isDark ? '#0c0e17' : 'white'
           }}>
-            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}{totalAll > totalResults ? ` (${totalAll - totalResults} hidden by filters)` : ''}. Hover a place to see it on the map.
+            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}. Hover a place to see it on the map.
           </div>
         )}
     </>
@@ -220,9 +218,6 @@ const VenueResultsSidebar = ({
           <strong style={{ fontWeight: 700 }}>{loading ? 'Searching…' : `${totalResults} ${venueInfo?.plural || 'places'}`}</strong>
           <span style={{ color: slimMuted }}>{' · '}{slimLimit}</span>
         </span>
-        {activeFilterCount > 0 && (
-          <span style={{ padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: '#2563eb', color: '#fff' }}>{activeFilterCount}</span>
-        )}
         <span style={{ fontSize: 12, fontWeight: 600, color: slimAccent }}>Filters</span>
       </button>
     </div>
@@ -272,10 +267,9 @@ const VenueResultsSidebar = ({
             timeDifferenceMargin={timeDifferenceMargin}
             onTimeDifferenceMarginChange={onTimeDifferenceMarginChange}
             showResultControls={!loading && totalAll > 0}
+            priceAvailable={priceAvailable}
             sortBy={sortBy}
             onSortChange={onSortChange}
-            filters={filters}
-            onFiltersChange={onFiltersChange}
           />
         )}
         <div
@@ -303,26 +297,14 @@ const VenueResultsSidebar = ({
               color: isDark ? '#94a3b8' : '#64748b'
             }}>
               <p style={{ fontSize: '16px', fontWeight: 700, color: isDark ? '#f8fafc' : '#0f172a', margin: 0 }}>
-                {totalAll > 0 ? 'No places match your filters' : 'No places match yet'}
+                No places match yet
               </p>
-              {totalAll > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onFiltersChange(DEFAULT_FILTERS)}
-                  style={{
-                    marginTop: '14px', padding: '10px 18px', borderRadius: '10px', border: 'none',
-                    background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '14px', cursor: 'pointer'
-                  }}
-                >
-                  Clear {countActiveFilters(filters)} filter{countActiveFilters(filters) === 1 ? '' : 's'}
-                </button>
-              )}
               <p style={{ fontSize: '14px', marginTop: '8px', lineHeight: 1.5 }}>
-                {totalAll > 0 ? 'Loosen a filter to see more places.' : searchMode === 'distance'
+                {searchMode === 'distance'
                   ? 'Try a larger distance, a different place type, or another way of travelling.'
                   : 'Try allowing a bigger travel time difference, or a different place type.'}
               </p>
-              {totalAll === 0 && searchMode === 'distance' && searchRadius < 10 && (
+              {searchMode === 'distance' && searchRadius < 10 && (
                 <button
                   type="button"
                   onClick={() => onSearchRadiusChange(Math.min(searchRadius + 3, 10))}

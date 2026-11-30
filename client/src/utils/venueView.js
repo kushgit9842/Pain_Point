@@ -1,52 +1,55 @@
-// Sorting and filtering of the venue list shown in the sidebar and on the map.
+// Sorting of the venue list shown in the sidebar and on the map.
+//
+// Google gives each place a price level from 1 (cheap) to 4 (expensive), but only
+// for some places: cafes and restaurants mostly have one, hotels and parks do not.
+// Price sorting therefore only works when price data exists.
 
 export const SORT_OPTIONS = [
-  { id: 'fairest', label: 'Fairest first' },
-  { id: 'shortest', label: 'Shortest trip' },
-  { id: 'rating', label: 'Top rated' },
+  { id: 'default', label: 'Default order' },
+  { id: 'price_asc', label: 'Price: low to high' },
+  { id: 'price_desc', label: 'Price: high to low' },
   { id: 'reviews', label: 'Most reviewed' },
 ];
 
-export const RATING_OPTIONS = [
-  { value: 0, label: 'Any rating' },
-  { value: 3.5, label: '3.5 and up' },
-  { value: 4, label: '4.0 and up' },
-  { value: 4.5, label: '4.5 and up' },
-];
+export const DEFAULT_SORT = 'default';
 
-export const PRICE_OPTIONS = [
-  { value: 0, label: 'Any price' },
-  { value: 1, label: 'Budget (₹)' },
-  { value: 2, label: 'Up to ₹₹' },
-  { value: 3, label: 'Up to ₹₹₹' },
-];
+// Links shared before the rename used these ids
+const LEGACY_SORT_IDS = { budget_asc: 'price_asc', budget_desc: 'price_desc' };
 
-export const DEFAULT_FILTERS = { hideClosed: false, minRating: 0, maxPrice: 0 };
-
-export const countActiveFilters = (filters) =>
-  (filters.hideClosed ? 1 : 0) + (filters.minRating ? 1 : 0) + (filters.maxPrice ? 1 : 0);
-
-const totalTrip = (v) =>
-  (v.travel_time_from_loc1_min ?? 0) + (v.travel_time_from_loc2_min ?? 0);
-
-const comparators = {
-  // Smallest gap between the two people's travel times, then the shorter total trip
-  fairest: (a, b) =>
-    (a.time_difference_min ?? Infinity) - (b.time_difference_min ?? Infinity) ||
-    totalTrip(a) - totalTrip(b),
-  shortest: (a, b) => totalTrip(a) - totalTrip(b),
-  rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.user_ratings_total ?? 0) - (a.user_ratings_total ?? 0),
-  reviews: (a, b) => (b.user_ratings_total ?? 0) - (a.user_ratings_total ?? 0),
+// Turn a value from a shared link into a valid sort id
+export const parseSort = (value) => {
+  const id = LEGACY_SORT_IDS[value] || value;
+  return SORT_OPTIONS.some((o) => o.id === id) ? id : DEFAULT_SORT;
 };
 
-export function applyVenueView(venues, sortBy, filters) {
-  const list = venues.filter((v) => {
-    // Only hide places Google says are closed; places without hours (parks, hotels) stay.
-    if (filters.hideClosed && v.open_now === false) return false;
-    if (filters.minRating && !(v.rating >= filters.minRating)) return false;
-    // Places with no price info are kept so they don't vanish unfairly.
-    if (filters.maxPrice && v.price_level !== undefined && v.price_level !== null && v.price_level > filters.maxPrice) return false;
-    return true;
-  });
-  return list.sort(comparators[sortBy] || comparators.fairest);
+export const isPriceSort = (sortBy) => sortBy === 'price_asc' || sortBy === 'price_desc';
+
+export const hasPrice = (v) => v.price_level !== undefined && v.price_level !== null;
+
+// Does any place in the list have a price? Decides whether price sorting can work.
+export const anyPriceAvailable = (venues) => venues.some(hasPrice);
+
+// Places with no price are always listed last, whichever way the price is sorted
+const byPrice = (direction) => (a, b) => {
+  const pa = hasPrice(a);
+  const pb = hasPrice(b);
+  if (pa !== pb) return pa ? -1 : 1;
+  if (pa && a.price_level !== b.price_level) {
+    return direction === 'asc' ? a.price_level - b.price_level : b.price_level - a.price_level;
+  }
+  // same price: more reviewed first
+  return (b.user_ratings_total ?? 0) - (a.user_ratings_total ?? 0);
+};
+
+// Most reviews first; places without reviews last. Ties go to the better rating.
+const byReviews = (a, b) =>
+  (b.user_ratings_total ?? 0) - (a.user_ratings_total ?? 0) ||
+  (b.rating ?? 0) - (a.rating ?? 0);
+
+export function applyVenueView(venues, sortBy) {
+  const list = [...venues];
+  if (sortBy === 'price_asc') return list.sort(byPrice('asc'));
+  if (sortBy === 'price_desc') return list.sort(byPrice('desc'));
+  if (sortBy === 'reviews') return list.sort(byReviews);
+  return list; // default: the order the server returned
 }

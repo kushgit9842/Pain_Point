@@ -21,7 +21,9 @@ import "./MapOverlay.css";
 import useTheme from "./hooks/useTheme";
 import useMediaQuery from "./hooks/useMediaQuery";
 import { PERSON_COLORS } from "./constants/people";
-import { applyVenueView, DEFAULT_FILTERS, SORT_OPTIONS } from "./utils/venueView";
+import {
+  applyVenueView, DEFAULT_SORT, parseSort, anyPriceAvailable, isPriceSort,
+} from "./utils/venueView";
 import { customMapStyle } from "./placeCard/mapStyles";
 
 // Main App component
@@ -45,24 +47,15 @@ const App = (props) => {
   const [location1Coords, setLocation1Coords] = useState(null);
   const [location2Coords, setLocation2Coords] = useState(null);
   const [allVenues, setMidwayRestaurants] = useState([]); // everything the server returned
-  // Sort and filters can come from a shared link (?sort=..&hideClosed=1&minRating=4&maxPrice=2)
-  const [sortBy, setSortBy] = useState(() => {
-    const v = new URLSearchParams(window.location.search).get("sort");
-    return SORT_OPTIONS.some((o) => o.id === v) ? v : "fairest";
-  });
-  const [venueFilters, setVenueFilters] = useState(() => {
-    const q = new URLSearchParams(window.location.search);
-    return {
-      hideClosed: q.get("hideClosed") === "1",
-      minRating: Number(q.get("minRating")) || 0,
-      maxPrice: Number(q.get("maxPrice")) || 0,
-    };
-  });
+  // The sort can come from a shared link (?sort=price_asc)
+  const [sortBy, setSortBy] = useState(() => parseSort(new URLSearchParams(window.location.search).get("sort")));
   const [shareToast, setShareToast] = useState("");
+  // Do these places have prices at all? (cafes and restaurants mostly do; hotels and parks do not)
+  const priceAvailable = useMemo(() => anyPriceAvailable(allVenues), [allVenues]);
   // The sorted and filtered list that the sidebar and the map both use
   const midwayRestaurants = useMemo(
-    () => applyVenueView(allVenues, sortBy, venueFilters),
-    [allVenues, sortBy, venueFilters]
+    () => applyVenueView(allVenues, sortBy),
+    [allVenues, sortBy]
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -1026,10 +1019,7 @@ const App = (props) => {
     p.set('searchMode', searchMode);
     p.set('radius', String(searchRadius));
     p.set('margin', String(timeDifferenceMargin));
-    if (sortBy !== 'fairest') p.set('sort', sortBy);
-    if (venueFilters.hideClosed) p.set('hideClosed', '1');
-    if (venueFilters.minRating) p.set('minRating', String(venueFilters.minRating));
-    if (venueFilters.maxPrice) p.set('maxPrice', String(venueFilters.maxPrice));
+    if (sortBy !== DEFAULT_SORT) p.set('sort', sortBy);
     // Only keep the meeting time while it is still in the future
     const when = new Date(`${selectedDate}T${selectedTime}:00`);
     if (!isNaN(when.getTime()) && when.getTime() > Date.now()) {
@@ -1037,7 +1027,7 @@ const App = (props) => {
       p.set('time', selectedTime);
     }
     window.history.replaceState(window.history.state, '', `${location.pathname}?${p.toString()}`);
-  }, [location1, location2, travelMode, placeType, searchMode, searchRadius, timeDifferenceMargin, sortBy, venueFilters, selectedDate, selectedTime, extraLocations, location.key]);
+  }, [location1, location2, travelMode, placeType, searchMode, searchRadius, timeDifferenceMargin, sortBy, selectedDate, selectedTime, extraLocations, location.key]);
 
   const showToast = (message) => {
     setShareToast(message);
@@ -1063,8 +1053,15 @@ const App = (props) => {
     }
   };
 
-  // Go back to the first page when sorting or filtering changes
-  useEffect(() => { setCurrentPage(1); }, [sortBy, venueFilters]);
+  // Price sorting needs price data. If the new results have none (for example after
+  // switching to hotels), fall back to the default order.
+  useEffect(() => {
+    if (allVenues.length === 0 || priceAvailable) return;
+    if (isPriceSort(sortBy)) setSortBy(DEFAULT_SORT);
+  }, [allVenues, priceAvailable, sortBy]);
+
+  // Go back to the first page when the sort changes
+  useEffect(() => { setCurrentPage(1); }, [sortBy]);
 
   // Pagination logic
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -1185,8 +1182,7 @@ const App = (props) => {
             totalAll={allVenues.length}
             sortBy={sortBy}
             onSortChange={setSortBy}
-            filters={venueFilters}
-            onFiltersChange={setVenueFilters}
+            priceAvailable={priceAvailable}
             onShare={handleShareSearch}
             extraLocations={extraLocations}
             isMobile={isMobile}

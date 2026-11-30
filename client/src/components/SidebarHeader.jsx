@@ -15,7 +15,6 @@ const SidebarHeader = ({
   location2,
   placeType,
   summary,
-  activeCount = 0,
   onOpenFilters,
   compact = false,
   hideFilters = false,
@@ -85,9 +84,6 @@ const SidebarHeader = ({
           <SlidersHorizontal size={16} style={{ color: accent, flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             Filters and sort
-            {activeCount > 0 && (
-              <span style={{ marginLeft: 8, padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: '#2563eb', color: '#fff' }}>{activeCount}</span>
-            )}
             <span style={{ fontWeight: 400, color: muted }}>{' · '}{summary}</span>
           </span>
           <ChevronRight size={16} style={{ color: muted, flexShrink: 0 }} />
@@ -191,14 +187,6 @@ const SidebarHeader = ({
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 13.5, fontWeight: 700 }}>
               Filters and sort
-              {activeCount > 0 && (
-                <span style={{
-                  marginLeft: 8, padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700,
-                  background: '#2563eb', color: '#fff',
-                }}>
-                  {activeCount}
-                </span>
-              )}
             </span>
             <span style={{ fontSize: 12, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {summary}

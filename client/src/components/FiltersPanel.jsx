@@ -23,10 +23,9 @@ const FiltersPanel = ({
   timeDifferenceMargin,
   onTimeDifferenceMarginChange,
   showResultControls,
+  priceAvailable,
   sortBy,
   onSortChange,
-  filters,
-  onFiltersChange,
 }) => {
   const text = isDark ? '#f8fafc' : '#0f172a';
   const muted = isDark ? '#94a3b8' : '#64748b';
@@ -149,9 +148,8 @@ const FiltersPanel = ({
           <ResultsControls
             sortBy={sortBy}
             onSortChange={onSortChange}
-            filters={filters}
-            onFiltersChange={onFiltersChange}
             isDark={isDark}
+            priceAvailable={priceAvailable}
           />
         )}
       </div>
