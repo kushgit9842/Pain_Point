@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import VenueCard from './VenueCard';
 import SidebarHeader from './SidebarHeader';
 import FiltersPanel from './FiltersPanel';
+import VenueCardSkeleton from './VenueCardSkeleton';
 import { countActiveFilters, DEFAULT_FILTERS } from '../utils/venueView';
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 
@@ -150,43 +151,13 @@ const VenueResultsSidebar = ({
           }}
         >
           {loading ? (
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '60px 20px',
-              color: '#64748b'
-            }}>
-              <div style={{
-                position: 'relative',
-                width: '64px',
-                height: '64px',
-                marginBottom: '20px'
-              }}>
-                <div style={{
-                  position: 'absolute', width: '100%', height: '100%',
-                  border: '3px solid #f1f5f9', borderRadius: '50%'
-                }} />
-                <div style={{
-                  position: 'absolute', width: '100%', height: '100%',
-                  border: '3px solid transparent', borderTopColor: '#6366f1',
-                  borderRadius: '50%', animation: 'spin 0.8s cubic-bezier(0.5, 0.1, 0.4, 0.9) infinite'
-                }} />
-                <div style={{
-                  position: 'absolute', top: '15%', left: '15%', width: '70%', height: '70%',
-                  border: '3px solid transparent', borderTopColor: '#8b5cf6',
-                  borderRadius: '50%', animation: 'spin 1.2s cubic-bezier(0.5, 0.1, 0.4, 0.9) reverse infinite'
-                }} />
-              </div>
-              <p style={{ fontSize: '15px', fontWeight: 600, color: isDark ? '#f8fafc' : '#0f172a' }}>Finding places for you both</p>
-              <p style={{ fontSize: '13px', color: '#64748b', marginTop: '4px' }}>Checking travel times for each place. This can take a few seconds.</p>
-              <style>{
-                `@keyframes spin {
-                  0% { transform: rotate(0deg); }
-                  100% { transform: rotate(360deg); }
-                }`
-              }</style>
+            <div role="status" aria-live="polite">
+              <p style={{ margin: '0 4px 12px', fontSize: '13px', fontWeight: 600, color: isDark ? '#94a3b8' : '#64748b' }}>
+                Checking travel times for each place. This can take a few seconds.
+              </p>
+              <VenueCardSkeleton />
+              <VenueCardSkeleton />
+              <VenueCardSkeleton />
             </div>
           ) : venues.length === 0 ? (
             <div style={{
