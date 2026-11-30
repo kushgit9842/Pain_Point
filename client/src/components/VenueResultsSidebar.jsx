@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, ChevronLeft, ChevronRight, ArrowLeft, SlidersHorizontal } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ArrowLeft, SlidersHorizontal, Map as MapIcon, List as ListIcon } from 'lucide-react';
 import VenueCard from './VenueCard';
 import SidebarHeader from './SidebarHeader';
 import FiltersPanel from './FiltersPanel';
@@ -43,6 +43,8 @@ const VenueResultsSidebar = ({
   extraLocations,
   priceAvailable = true,
   isMobile = false,
+  mobileView = 'list',
+  onMobileViewChange,
   width = null,
   onWidthChange,
   onWidthCommit
@@ -52,7 +54,7 @@ const VenueResultsSidebar = ({
   const [panelOpen, setPanelOpen] = useState(false);
 
   // Phones: the results sit in a bottom sheet that can be dragged between three heights
-  const [sheetState, setSheetState] = useState('half'); // 'peek' | 'half' | 'full'
+  const [sheetState, setSheetState] = useState('peek'); // 'peek' | 'half' | 'full'
   const [dragH, setDragH] = useState(null);
   const [vh, setVh] = useState(() => window.innerHeight);
   const drag = useRef({ startY: 0, startH: 0, moved: false });
@@ -63,11 +65,11 @@ const VenueResultsSidebar = ({
   }, []);
   const sheetHeights = { peek: 176, half: Math.round(vh * 0.5), full: Math.round(vh * 0.92) };
   const currentH = dragH ?? sheetHeights[sheetState];
-  // Open a venue: shrink the sheet so the route on the map is visible
+  // Map view: keep the sheet small so the map (and a venue's route) stays visible
   useEffect(() => {
     if (!isMobile) return;
-    setSheetState(selectedVenueId ? 'peek' : 'half');
-  }, [selectedVenueId, isMobile]);
+    setSheetState('peek');
+  }, [selectedVenueId, isMobile, mobileView]);
 
   const onHandleDown = (e) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -146,6 +148,25 @@ const VenueResultsSidebar = ({
     boxShadow: isDark ? '4px 0 20px rgba(0,0,0,0.5)' : '4px 0 12px rgba(0,0,0,0.08)',
     isolation: 'isolate'
   };
+  const fullScreenStyle = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    minWidth: 0,
+    height: '100%',
+    background: isDark ? '#0c0e17' : 'white',
+    zIndex: 9999,
+    display: 'flex',
+    flexDirection: 'column',
+    isolation: 'isolate',
+    overflow: 'hidden'
+  };
+  const showMobileList = isMobile && mobileView === 'list';
+  const showMobileSheet = isMobile && mobileView === 'map';
+
   const sheetStyle = {
     position: 'fixed',
     left: 0,
@@ -293,7 +314,7 @@ const VenueResultsSidebar = ({
       <div
         ref={sidebarRef}
         className="venue-results-sidebar"
-        style={isMobile ? sheetStyle : desktopStyle}
+        style={!isMobile ? desktopStyle : (showMobileList ? fullScreenStyle : sheetStyle)}
       >
         {/* Resize handle on the right edge (desktop) */}
         {!isMobile && (
@@ -326,8 +347,8 @@ const VenueResultsSidebar = ({
             }} />
           </div>
         )}
-        {/* Drag handle (phones) */}
-        {isMobile && (
+        {/* Drag handle (phones, map view) */}
+        {showMobileSheet && (
           <div
             onPointerDown={onHandleDown}
             onPointerMove={onHandleMove}
@@ -354,7 +375,7 @@ const VenueResultsSidebar = ({
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '16px 12px'
+            padding: showMobileList ? '16px 12px 96px' : '16px 12px'
           }}
         >
           {!isMobile && <div style={{ margin: '-16px -12px 12px' }}>{headerBlock}</div>}
@@ -477,6 +498,39 @@ const VenueResultsSidebar = ({
         </div>
         </div>
       </div>
+
+      {/* Phones: switch between the list and the map */}
+      {isMobile && (
+        <button
+          type="button"
+          onClick={() => onMobileViewChange?.(mobileView === 'list' ? 'map' : 'list')}
+          aria-label={mobileView === 'list' ? 'Show the map' : 'Show the list'}
+          style={{
+            position: 'fixed',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            bottom: showMobileList ? 24 : currentH + 14,
+            transition: dragH === null ? 'bottom 0.25s ease' : 'none',
+            zIndex: 10006,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            minHeight: 48,
+            padding: '0 22px',
+            border: '2px solid #ffffff',
+            borderRadius: 999,
+            background: '#2563eb',
+            color: '#ffffff',
+            fontSize: 15,
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          {mobileView === 'list' ? <MapIcon size={18} /> : <ListIcon size={18} />}
+          {mobileView === 'list' ? 'Map view' : 'List view'}
+        </button>
+      )}
     </>
   );
 };

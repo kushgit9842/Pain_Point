@@ -92,6 +92,9 @@ const App = (props) => {
   const { isDark, toggleTheme } = useTheme();
   const isMobile = useMediaQuery("(max-width: 768px)");
 
+  // Phones: the results open as a full list; this switches to the map and back
+  const [mobileView, setMobileView] = useState("list"); // "list" | "map"
+
   // Width of the results panel on desktop. null = automatic (30% of the screen, 320 to 550px).
   // People can drag the panel's right edge to change it; the choice is remembered.
   const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -379,7 +382,7 @@ const App = (props) => {
   // Keep markers clear of the results sidebar (left) and the controls (right)
   const getMapPadding = () => {
     // Phones: the results sheet covers the bottom, so keep the markers in the top half
-    if (window.innerWidth <= 768) return { top: 70, right: 24, bottom: isDetailedView ? 230 : Math.round(window.innerHeight * 0.5) + 20, left: 24 };
+    if (window.innerWidth <= 768) return { top: 70, right: 24, bottom: 230, left: 24 };
     return { top: 70, right: 90, bottom: 60, left: getSidebarPx() + 40 };
   };
 
@@ -819,6 +822,17 @@ const App = (props) => {
     });
   }, [hoveredVenueId, markers]);
 
+  // Phones: when the map is shown again, let it resize and fit the results
+  useEffect(() => {
+    if (!isMobile || mobileView !== "map" || !map) return undefined;
+    const t = setTimeout(() => {
+      window.google.maps.event.trigger(map, "resize");
+      if (isDetailedView && detailedPlaceId) showMarkerForPlace(detailedPlaceId);
+      else if (midwayRestaurants.length > 0) showMarkersForAllPlaces();
+    }, 150);
+    return () => clearTimeout(t);
+  }, [mobileView]);
+
   // After the panel is resized, fit the map again so nothing hides under it
   const skipFirstResizeFit = useRef(true);
   useEffect(() => {
@@ -1206,6 +1220,7 @@ const App = (props) => {
               console.log('Venue clicked in App.jsx:', placeId);
               setDetailedPlaceId(placeId);
               setIsDetailedView(true);
+              if (isMobile) setMobileView('map'); // phones: show where it is
             }}
             selectedVenueId={detailedPlaceId}
             currentPage={currentPage}
@@ -1219,6 +1234,8 @@ const App = (props) => {
             onShare={handleShareSearch}
             extraLocations={extraLocations}
             isMobile={isMobile}
+            mobileView={mobileView}
+            onMobileViewChange={setMobileView}
             width={sidebarWidth}
             onWidthChange={setSidebarWidth}
             onWidthCommit={commitSidebarWidth}
@@ -1320,6 +1337,7 @@ const App = (props) => {
               console.log('Resetting view');
               setIsDetailedView(false);
               setDetailedPlaceId(null);
+              if (isMobile) setMobileView('list'); // phones: back to the list
             }}
             className="mm-pill-btn"
           >
