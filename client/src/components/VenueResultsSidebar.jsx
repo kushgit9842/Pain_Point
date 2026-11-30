@@ -55,6 +55,15 @@ const VenueResultsSidebar = ({
   // The refine and sort controls live in a pop-up panel over the list
   const [panelOpen, setPanelOpen] = useState(false);
 
+  // A one-time tip for first-time visitors
+  const [tipOpen, setTipOpen] = useState(() => {
+    try { return localStorage.getItem('midway-results-tip') !== '1'; } catch { return true; }
+  });
+  const dismissTip = () => {
+    setTipOpen(false);
+    try { localStorage.setItem('midway-results-tip', '1'); } catch { /* shown again next visit */ }
+  };
+
   // Phones: the results sit in a bottom sheet that can be dragged between three heights
   const [sheetState, setSheetState] = useState('peek'); // 'peek' | 'half' | 'full'
   const [dragH, setDragH] = useState(null);
@@ -384,6 +393,16 @@ const VenueResultsSidebar = ({
           }}
         >
           {!isMobile && <div style={{ margin: '-16px -12px 12px' }}>{headerBlock}</div>}
+          {tipOpen && !loading && venues.length > 0 && (
+            <div className="mm-tip" role="note">
+              <p>
+                {isMobile ? 'Tap a place to see its route on the map.' : 'Hover a place to see it on the map, or click it to see the route.'}
+                {' '}Use <strong>Filters</strong> to change the place type, distance or sort.
+              </p>
+              <button type="button" onClick={dismissTip}>Got it</button>
+            </div>
+          )}
+
           {loading ? (
             <div role="status" aria-live="polite">
               <p style={{ margin: '0 4px 12px', fontSize: '13px', fontWeight: 600, color: isDark ? '#94a3b8' : '#64748b' }}>

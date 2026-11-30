@@ -257,3 +257,37 @@ h1, h2, h3, h4, h5, h6,
 .mm-error-btn--primary { color: #fff; background: #2563eb; border-color: #2563eb; }
 .mm-error-btn--primary:hover { background: #1d4ed8; }
 .mm-error-btn:disabled { opacity: 0.6; cursor: progress; }
+
+/* Friendlier variant of the error box, for "no results" */
+.mm-error--info { border-left-color: var(--brand); }
+.mm-error--info .mm-error-icon { color: var(--brand); }
+.dark .mm-error--info .mm-error-icon { color: #60a5fa; }
+
+/* One-time tip at the top of the results list */
+.mm-tip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 4px 12px;
+  padding: 12px 14px;
+  color: var(--text);
+  background: var(--brand-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mm-tip p { margin: 0; flex: 1; }
+.mm-tip button {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: #2563eb;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}

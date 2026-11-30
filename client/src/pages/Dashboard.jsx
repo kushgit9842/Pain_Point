@@ -9,6 +9,7 @@ import SuggestionDropdown from '../components/SuggestionDropdown';
 import useTheme from '../hooks/useTheme';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import LocationField from '../components/LocationField';
+import { SITE } from '../constants/site';
 import './dashboard.css';
 
 const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeMin, amPm, setAmPm, onClose }) => {
@@ -84,6 +85,25 @@ const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeM
   )
 }
 
+// The last few searches, kept on this device so people can repeat them in one tap
+const RECENT_KEY = 'midway-recent-searches';
+const readRecent = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(list) ? list.slice(0, 3) : [];
+  } catch {
+    return [];
+  }
+};
+const saveRecent = (entry) => {
+  try {
+    const same = (r) => r.loc1 === entry.loc1 && r.loc2 === entry.loc2 && r.placeType === entry.placeType && (r.q || '') === (entry.q || '');
+    const list = [entry, ...readRecent().filter((r) => !same(r))].slice(0, 3);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch { /* private mode: nothing is remembered */ }
+};
+const shortPlace = (value) => String(value || '').split(',')[0].trim();
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 const Dashboard = () => {
@@ -98,6 +118,7 @@ const Dashboard = () => {
   // What the person typed when they chose "Something else"
   const [customQuery, setCustomQuery] = useState(location.state?.searchQuery || new URLSearchParams(location.search).get('q') || '');
   const [showError, setShowError] = useState(false);
+  const [recent, setRecent] = useState(readRecent);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
   // Up to two more people (C and D), from a shared link or when coming back from the results
@@ -276,6 +297,15 @@ const Dashboard = () => {
     
     extras.forEach((e, i) => params.set(`loc${i + 3}`, e.loc.trim()));
 
+    saveRecent({
+      loc1: loc1.trim(),
+      loc2: loc2.trim(),
+      extras: extras.map((e) => e.loc.trim()),
+      placeType,
+      q: placeType === 'custom' ? customQuery.trim() : '',
+      travelMode,
+    });
+
     navigate(`/venues?${params.toString()}`);
   };
 
@@ -324,6 +354,19 @@ const Dashboard = () => {
     );
   };
 
+  const applyRecent = (r) => {
+    setQuery1(r.loc1); setLoc1(r.loc1);
+    setQuery2(r.loc2); setLoc2(r.loc2);
+    setExtras((r.extras || []).slice(0, 2).map((v) => ({ query: v, loc: v })));
+    setPlaceType(r.placeType || 'restaurant');
+    setCustomQuery(r.q || '');
+    if (r.travelMode) setTravelMode(r.travelMode);
+    setOptions1([]); setOptions2([]); setShowError(false);
+  };
+  const recentLabel = (r) => (r.placeType === 'custom'
+    ? `“${r.q}”`
+    : (VENUE_TYPES.find((v) => v.id === r.placeType)?.label || ''));
+
   const tryExample = () => {
     const a = 'Indiranagar, Bengaluru, Karnataka, India';
     const b = 'Koramangala, Bengaluru, Karnataka, India';
@@ -332,9 +375,9 @@ const Dashboard = () => {
   };
 
   const steps = [
-    { icon: MapPin, title: 'Enter two locations', desc: 'Type where you and your friend are starting from.' },
-    { icon: SlidersHorizontal, title: 'Pick a place type and how you travel', desc: 'Cafe, restaurant, bar, park, gym or hotel. By car, on foot or by bike.' },
-    { icon: Clock, title: 'Choose a fair spot', desc: 'We list places around the midpoint with the travel time for each of you.' },
+    { icon: MapPin, title: 'Add everyone\'s locations', desc: 'Type where each person is starting from. Add up to four people, or tap Use my location.' },
+    { icon: SlidersHorizontal, title: 'Choose what and how', desc: 'Pick a cafe, restaurant, bar, park, gym, hotel and more, or type anything else. Then choose drive, walk or bike.' },
+    { icon: Clock, title: 'Pick a fair spot', desc: 'We list places around the middle, with the travel time for each person.' },
   ];
 
   const scrollTo = (id) => (e) => {
@@ -367,6 +410,25 @@ const Dashboard = () => {
         <p>Enter where everyone is starting. We suggest places that are about the same trip for each of you.</p>
 
         <div className="dash-plan">
+          {/* Recent searches */}
+          {recent.length > 0 && (
+            <div className="dash-recent">
+              <span className="dash-recent-label">Recent</span>
+              {recent.map((r, i) => (
+                <button key={i} type="button" className="dash-recent-chip" onClick={() => applyRecent(r)} title="Use this search again">
+                  {shortPlace(r.loc1)} to {shortPlace(r.loc2)}{r.extras?.length ? ` +${r.extras.length}` : ''} · {recentLabel(r)}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="dash-recent-clear"
+                onClick={() => { try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ } setRecent([]); }}
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
           {/* Step 1 */}
           <div className="dash-step">
             <div className="dash-step-head">
@@ -392,7 +454,7 @@ const Dashboard = () => {
                   />
                 </div>
                 {!query1 && (
-                  <button type="button" className="dash-locate-btn" onClick={useMyLocation} disabled={locating} title="Use my current location">
+                  <button type="button" className="dash-locate-btn" onClick={useMyLocation} disabled={locating} title="Use my current location" aria-label="Use my current location">
                     {locating ? <Loader2 size={14} className="dash-spin" /> : <LocateFixed size={14} />}
                     <span>{locating ? 'Locating…' : 'Use my location'}</span>
                   </button>
@@ -599,7 +661,7 @@ const Dashboard = () => {
           <a href="/editors-recommendation">View all locations <ArrowRight size={16} /></a>
         </div>
         <div className="dash-picks-underline" />
-        <p className="dash-picks-sub">Hand-picked places in Bengaluru that are great for meeting up.</p>
+        <p className="dash-picks-sub">Hand-picked places in Bengaluru that are great for meeting up. More cities are coming soon.</p>
 
         {/* Top Row — 2 large cards */}
         <div className="dash-cards-top">
@@ -664,11 +726,11 @@ const Dashboard = () => {
         <div className="dash-fair">
           <div className="dash-fair-col bad">
             <div className="dash-fair-tag">Not fair</div>
-            <p>Meeting at the exact middle of the map can mean one person travels much longer.</p>
+            <p>The exact middle of the map can mean one person travels much longer than the others.</p>
           </div>
           <div className="dash-fair-col good">
             <div className="dash-fair-tag">Fair</div>
-            <p>We check the real travel time for both of you, and show places that work for each.</p>
+            <p>We check the real travel time for everyone, and show places that work for each person.</p>
           </div>
         </div>
       </section>
@@ -684,6 +746,7 @@ const Dashboard = () => {
           <a href="#picks" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
           <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>Privacy Policy</a>
           <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }}>Terms of Service</a>
+          {SITE.contactEmail && <a href={`mailto:${SITE.contactEmail}?subject=Midway%20feedback`}>Send feedback</a>}
         </div>
       </footer>
     </div>

@@ -62,6 +62,7 @@ const App = (props) => {
     [allVenues, sortBy]
   );
   const [loading, setLoading] = useState(false);
+  const [noResults, setNoResults] = useState(false); // the search worked but nothing matched
   const [error, setError] = useState("");
   const [invitationDraft, setInvitationDraft] = useState("");
   const [generatingInvitation, setGeneratingInvitation] = useState(false);
@@ -389,10 +390,11 @@ const App = (props) => {
   // Map pin used for venues; the highlighted one is bigger and red
   const makePinIcon = (fill, width, height) => ({
     url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
-      `<svg width="24" height="34" viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12c0 8.5 12 22 12 22s12-13.5 12-22C24 5.373 18.627 0 12 0zm0 16c-2.209 0-4-1.791-4-4s1.791-4 4-4 4 1.791 4 4-1.791 4-4 4z" fill="${fill}"/></svg>`
+      `<svg width="24" height="34" viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12c0 8.5 12 22 12 22s12-13.5 12-22C24 5.373 18.627 0 12 0z" fill="${fill}"/><circle cx="12" cy="12" r="8.5" fill="#ffffff"/></svg>`
     ),
     scaledSize: new window.google.maps.Size(width, height),
-    anchor: new window.google.maps.Point(width / 2, height)
+    anchor: new window.google.maps.Point(width / 2, height),
+    labelOrigin: new window.google.maps.Point(width / 2, width / 2)
   });
 
   // Keep markers clear of the results sidebar (left) and the controls (right)
@@ -519,11 +521,7 @@ const App = (props) => {
         position: coords,
         map,
         title: restaurant.name,
-        icon: {
-          url: "data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2224%22%20height%3D%2234%22%20viewBox%3D%220%200%2024%2034%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M12%200C5.373%200%200%205.373%200%2012c0%208.5%2012%2022%2012%2022s12-13.5%2012-22C24%205.373%2018.627%200%2012%200zm0%2016c-2.209%200-4-1.791-4-4s1.791-4%204-4%204%201.791%204%204-1.791%204-4%204z%22%20fill%3D%22%23994100%22%2F%3E%3C%2Fsvg%3E",
-          scaledSize: new window.google.maps.Size(24, 34),
-          anchor: new window.google.maps.Point(12, 34)
-        }
+        icon: makePinIcon("#994100", 24, 34)
       });
 
       marker.placeId = restaurant.place_id;
@@ -938,6 +936,7 @@ const App = (props) => {
 
     setLoading(true);
     setError("");
+    setNoResults(false);
     // setMidwayRestaurants([]); // Preserve markers while loading
     setInvitationDraft("");
     setInvitationError("");
@@ -1002,6 +1001,9 @@ const App = (props) => {
         setMidwayRestaurants(data);
         setIsSidebarOpen(true); // Automatically open sidebar when results are loaded
         // setShowFilters(false);
+      } else if (data?.code === "NO_RESULTS") {
+        setMidwayRestaurants([]); // nothing matched, so do not keep the old pins
+        setNoResults(true);
       } else {
         setError(searchErrorMessage(response.status, data));
       }
@@ -1327,8 +1329,65 @@ const App = (props) => {
         </div>
       )}
 
+      {/* Nothing matched: say why and offer a way forward */}
+      {noResults && !loading && !error && (
+        <div className="mm-error-wrap">
+          <div className="mm-error mm-error--info" role="status">
+            <svg className="mm-error-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <div className="mm-error-body">
+              <p className="mm-error-title">No places found here</p>
+              <p className="mm-error-text">
+                {searchMode === "distance"
+                  ? `Nothing matched within ${searchRadius} km of the middle point.`
+                  : "Nothing matched with that travel-time difference."}
+                {" "}Try a wider search, or a different kind of place.
+              </p>
+              <div className="mm-error-actions">
+                {searchMode === "distance" && searchRadius < 10 && (
+                  <button
+                    type="button"
+                    className="mm-error-btn mm-error-btn--primary"
+                    onClick={() => setSearchRadius(Math.min(searchRadius + 3, 10))}
+                  >
+                    Search up to {Math.min(searchRadius + 3, 10)} km
+                  </button>
+                )}
+                {searchMode === "time" && timeDifferenceMargin < 30 && (
+                  <button
+                    type="button"
+                    className="mm-error-btn mm-error-btn--primary"
+                    onClick={() => setTimeDifferenceMargin(Math.min(timeDifferenceMargin + 10, 30))}
+                  >
+                    Allow {Math.min(timeDifferenceMargin + 10, 30)} min difference
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="mm-error-btn"
+                  onClick={() => navigate('/dashboard', {
+                    state: {
+                      loc1: location1,
+                      loc2: location2,
+                      extras: extraLocations,
+                      travelMode: travelMode,
+                      placeType: placeType,
+                      searchQuery: searchQuery
+                    }
+                  })}
+                >
+                  Try another place type
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Floating empty state backup */}
-      {allVenues.length === 0 && !loading && !error && (
+      {allVenues.length === 0 && !loading && !error && !noResults && (
         <div style={{ position: "fixed", top: "24px", left: "24px", zIndex: 10000 }}>
           <button
             onClick={() => navigate('/dashboard', {

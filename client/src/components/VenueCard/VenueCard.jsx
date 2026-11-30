@@ -225,7 +225,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
                   }`}
               >
                 {openStatus.isOpen
-                  ? `Open · Closes ${openStatus.closeTime}`
+                  ? (openStatus.closeTime ? `Open · Closes ${openStatus.closeTime}` : "Open now")
                   : "Closed"}
               </span>
             )}
