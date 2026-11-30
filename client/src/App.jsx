@@ -63,7 +63,7 @@ const App = (props) => {
   const [generatingInvitation, setGeneratingInvitation] = useState(false);
   const [invitationError, setInvitationError] = useState("");
   const [searchMode, setSearchMode] = useState(() => location.state?.searchMode || new URLSearchParams(window.location.search).get('searchMode') || "distance");
-  const [searchRadius, setSearchRadius] = useState(() => parseInt(location.state?.radius || new URLSearchParams(window.location.search).get('radius') || "3", 10));
+  const [searchRadius, setSearchRadius] = useState(() => parseInt(location.state?.radius || new URLSearchParams(window.location.search).get('radius') || "2", 10));
   const [timeDifferenceMargin, setTimeDifferenceMargin] = useState(() => parseInt(location.state?.margin || new URLSearchParams(window.location.search).get('margin') || "10", 10));
   const [userLocation, setUserLocation] = useState(null);
   const [showGeolocationPrompt, setShowGeolocationPrompt] = useState(false);
