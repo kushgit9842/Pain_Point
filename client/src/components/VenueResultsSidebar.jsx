@@ -3,6 +3,8 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import VenueCard from './VenueCard';
 import SidebarHeader from './SidebarHeader';
 import SidebarFilters from './SidebarFilters';
+import ResultsControls from './ResultsControls';
+import { countActiveFilters, DEFAULT_FILTERS } from '../utils/venueView';
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 
 const VenueResultsSidebar = ({ 
@@ -33,7 +35,12 @@ const VenueResultsSidebar = ({
   placeType,
   onPlaceTypeChange,
   travelMode,
-  onTravelModeChange
+  onTravelModeChange,
+  totalAll,
+  sortBy,
+  onSortChange,
+  filters,
+  onFiltersChange
 }) => {
   const listContainerRef = useRef(null);
   // Start with the refine controls hidden on short screens so the results stay visible.
@@ -106,6 +113,17 @@ const VenueResultsSidebar = ({
           isDark={isDark}
         />}
 
+        {/* Sort and filter */}
+        {!loading && totalAll > 0 && (
+          <ResultsControls
+            sortBy={sortBy}
+            onSortChange={onSortChange}
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+            isDark={isDark}
+          />
+        )}
+
         {/* Results range */}
         {!loading && totalResults > 0 && (
           <div style={{
@@ -116,7 +134,7 @@ const VenueResultsSidebar = ({
             borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
             background: isDark ? '#0c0e17' : 'white'
           }}>
-            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}. Hover a place to see it on the map.
+            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}{totalAll > totalResults ? ` (${totalAll - totalResults} hidden by filters)` : ''}. Hover a place to see it on the map.
           </div>
         )}
 
@@ -175,14 +193,26 @@ const VenueResultsSidebar = ({
               color: isDark ? '#94a3b8' : '#64748b'
             }}>
               <p style={{ fontSize: '16px', fontWeight: 700, color: isDark ? '#f8fafc' : '#0f172a', margin: 0 }}>
-                No places match yet
+                {totalAll > 0 ? 'No places match your filters' : 'No places match yet'}
               </p>
+              {totalAll > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onFiltersChange(DEFAULT_FILTERS)}
+                  style={{
+                    marginTop: '14px', padding: '10px 18px', borderRadius: '10px', border: 'none',
+                    background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '14px', cursor: 'pointer'
+                  }}
+                >
+                  Clear {countActiveFilters(filters)} filter{countActiveFilters(filters) === 1 ? '' : 's'}
+                </button>
+              )}
               <p style={{ fontSize: '14px', marginTop: '8px', lineHeight: 1.5 }}>
-                {searchMode === 'distance'
+                {totalAll > 0 ? 'Loosen a filter to see more places.' : searchMode === 'distance'
                   ? 'Try a larger distance, a different place type, or another way of travelling.'
                   : 'Try allowing a bigger travel time difference, or a different place type.'}
               </p>
-              {searchMode === 'distance' && searchRadius < 10 && (
+              {totalAll === 0 && searchMode === 'distance' && searchRadius < 10 && (
                 <button
                   type="button"
                   onClick={() => onSearchRadiusChange(Math.min(searchRadius + 3, 10))}

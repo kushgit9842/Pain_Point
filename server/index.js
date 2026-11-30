@@ -259,6 +259,7 @@ async function getPlaceDetails(placeId) {
         website: details.website,
         phone: details.formatted_phone_number,
         opening_hours: details.opening_hours?.weekday_text || null,
+        open_now: details.opening_hours?.open_now ?? null,
         business_status: details.business_status,
         price_level: details.price_level, // 1-4, or undefined
         photo_references: photo_references, // Array of photo_reference strings

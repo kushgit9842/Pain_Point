@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -18,6 +18,7 @@ import VenueResultsSidebar from "./components/VenueResultsSidebar";
 import { Navigation, SlidersHorizontal, Calendar } from "lucide-react";
 import MapControls from "./components/MapControls";
 import "./MapOverlay.css";
+import { applyVenueView, DEFAULT_FILTERS } from "./utils/venueView";
 import { customMapStyle } from "./placeCard/mapStyles";
 
 // Main App component
@@ -34,7 +35,14 @@ const App = (props) => {
   const [location2, setLocation2] = useState(() => location.state?.loc2 || new URLSearchParams(window.location.search).get('loc2') || "");
   const [location1Coords, setLocation1Coords] = useState(null);
   const [location2Coords, setLocation2Coords] = useState(null);
-  const [midwayRestaurants, setMidwayRestaurants] = useState([]);
+  const [allVenues, setMidwayRestaurants] = useState([]); // everything the server returned
+  const [sortBy, setSortBy] = useState("fairest");
+  const [venueFilters, setVenueFilters] = useState(DEFAULT_FILTERS);
+  // The sorted and filtered list that the sidebar and the map both use
+  const midwayRestaurants = useMemo(
+    () => applyVenueView(allVenues, sortBy, venueFilters),
+    [allVenues, sortBy, venueFilters]
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [invitationDraft, setInvitationDraft] = useState("");
@@ -913,6 +921,9 @@ const App = (props) => {
     }
   };
 
+  // Go back to the first page when sorting or filtering changes
+  useEffect(() => { setCurrentPage(1); }, [sortBy, venueFilters]);
+
   // Pagination logic
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -1001,7 +1012,7 @@ const App = (props) => {
         </div>
 
         {/* Venue Results Sidebar */}
-        {(midwayRestaurants.length > 0 || loading) && (
+        {(allVenues.length > 0 || loading) && (
           <VenueResultsSidebar
             venues={currentItems}
             isOpen={isSidebarOpen && mobileViewMode === 'list'}
@@ -1024,6 +1035,11 @@ const App = (props) => {
             totalPages={totalPages}
             onPageChange={(page) => setCurrentPage(page)}
             totalResults={midwayRestaurants.length}
+            totalAll={allVenues.length}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            filters={venueFilters}
+            onFiltersChange={setVenueFilters}
             hoveredVenueId={hoveredVenueId}
             itemsPerPage={itemsPerPage}
             loading={loading}
@@ -1084,7 +1100,7 @@ const App = (props) => {
       )}
 
       {/* Floating empty state backup */}
-      {midwayRestaurants.length === 0 && !loading && !error && (
+      {allVenues.length === 0 && !loading && !error && (
         <div style={{ position: "fixed", top: "24px", left: "24px", zIndex: 10000 }}>
           <button
             onClick={() => navigate('/dashboard', {
