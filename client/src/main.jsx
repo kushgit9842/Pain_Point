@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import EditorsRecommendation from "./pages/EditorsRecommendation.jsx";
 import { PrivacyPolicy, TermsOfService } from "./pages/Legal.jsx";
 import CookieNotice from "./components/CookieNotice.jsx";
+import OfflineBanner from "./components/OfflineBanner.jsx";
 import "./index.css";
 import "./output.css";
 import "./styles/tokens.css";
@@ -23,6 +24,7 @@ createRoot(document.getElementById("root")).render(
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
         </Routes>
+        <OfflineBanner />
         <CookieNotice />
       </BrowserRouter>
     </MantineProvider>

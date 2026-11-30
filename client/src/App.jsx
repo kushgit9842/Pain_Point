@@ -21,6 +21,7 @@ import "./MapOverlay.css";
 import useTheme from "./hooks/useTheme";
 import useMediaQuery from "./hooks/useMediaQuery";
 import useDocumentTitle from "./hooks/useDocumentTitle";
+import { searchErrorMessage, networkErrorMessage } from "./utils/apiErrors";
 import { VENUE_TYPES, CUSTOM_TYPE } from "./constants/searchOptions";
 import { PERSON_COLORS } from "./constants/people";
 import {
@@ -990,29 +991,24 @@ const App = (props) => {
         }
       );
 
-      const data = await response.json();
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
 
-      if (response.ok) {
+      if (response.ok && Array.isArray(data)) {
         setMidwayRestaurants(data);
         setIsSidebarOpen(true); // Automatically open sidebar when results are loaded
         // setShowFilters(false);
       } else {
-        setError(
-          data.error ||
-          `Server error: ${response.status} ${response.statusText}`
-        );
+        setError(searchErrorMessage(response.status, data));
       }
     } catch (err) {
       console.error("Fetch error:", err);
-      if (err instanceof TypeError && err.message === "Failed to fetch") {
-        setError(
-          `Failed to connect to the server. Please ensure the backend is running and accessible at ${API_BASE_URL}.`
-        );
-      } else {
-        setError(
-          `An unexpected error occurred: ${err.message}. Please check console for details.`
-        );
-      }
+      // the server could not be reached at all (offline, asleep or down)
+      setError(networkErrorMessage());
     } finally {
       setLoading(false);
     }
@@ -1288,42 +1284,45 @@ const App = (props) => {
         </div>
       )}
 
-      {/* Floating Error banner */}
+      {/* Floating error banner: what went wrong, and what to do next */}
       {error && (
-        <div style={{ position: "fixed", top: "24px", left: "50%", transform: "translateX(-50%)", zIndex: 10000, maxWidth: "500px", width: "90%" }}>
-          <div className="bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg shadow-lg flex flex-col gap-2">
-            <div className="flex items-start">
-              <svg
-                className="w-5 h-5 text-red-400 mt-0.5 mr-3 flex-shrink-0"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <div>
-                <p className="font-semibold text-red-800 text-sm mb-1">Search Error</p>
-                <p className="text-red-700 text-sm">{error}</p>
+        <div className="mm-error-wrap">
+          <div className="mm-error" role="alert">
+            <svg className="mm-error-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div className="mm-error-body">
+              <p className="mm-error-title">We couldn&apos;t finish your search</p>
+              <p className="mm-error-text">{error}</p>
+              <div className="mm-error-actions">
+                <button
+                  type="button"
+                  className="mm-error-btn mm-error-btn--primary"
+                  onClick={() => handleSearch({ preventDefault() {} })}
+                  disabled={loading}
+                >
+                  {loading ? "Trying…" : "Try again"}
+                </button>
+                <button
+                  type="button"
+                  className="mm-error-btn"
+                  onClick={() => navigate('/dashboard', {
+                    state: {
+                      loc1: location1,
+                      loc2: location2,
+                      extras: extraLocations,
+                      travelMode: travelMode,
+                      placeType: placeType,
+                      searchQuery: searchQuery
+                    }
+                  })}
+                >
+                  Change search
+                </button>
               </div>
             </div>
-            <button 
-              onClick={() => navigate('/dashboard', {
-                state: {
-                  loc1: location1,
-                  loc2: location2,
-                  extras: extraLocations,
-                  travelMode: travelMode,
-                  placeType: placeType,
-                  searchQuery: searchQuery
-                }
-              })}
-              className="mt-2 text-xs bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded self-start"
-            >
-              Change search
-            </button>
           </div>
         </div>
       )}
