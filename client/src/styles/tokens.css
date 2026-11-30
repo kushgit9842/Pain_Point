@@ -169,3 +169,29 @@ h1, h2, h3, h4, h5, h6,
     scrollbar-color: var(--scroll-thumb) transparent;
   }
 }
+
+/* Venue cards: one column in a narrow panel, two or three when the panel is dragged wider */
+.mm-venue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  justify-content: center;
+  column-gap: 12px;
+  align-items: start;
+}
+
+/* More touch fixes: small buttons, the card menu, and the sliders */
+@media (max-width: 768px), (pointer: coarse) {
+  .mm-tap button { min-width: 44px; }
+  .venue-card__more-btn { min-width: 40px; min-height: 40px; }
+  /* keep the thin 4px track but make the whole row easy to grab */
+  .venue-results-sidebar input[type="range"] {
+    box-sizing: content-box !important;
+    padding: 14px 0 !important;
+    background-clip: content-box !important;
+  }
+}
+
+/* Phones: never let a page scroll sideways */
+@media (max-width: 768px) {
+  html, body { overflow-x: clip; }
+}

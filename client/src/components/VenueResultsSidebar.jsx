@@ -42,7 +42,10 @@ const VenueResultsSidebar = ({
   onShare,
   extraLocations,
   priceAvailable = true,
-  isMobile = false
+  isMobile = false,
+  width = null,
+  onWidthChange,
+  onWidthCommit
 }) => {
   const listContainerRef = useRef(null);
   // The refine and sort controls live in a pop-up panel over the list
@@ -89,17 +92,54 @@ const VenueResultsSidebar = ({
     setDragH(null);
   };
 
+  // Desktop: drag the right edge to make the panel wider or narrower
+  const sidebarRef = useRef(null);
+  const [resizing, setResizing] = useState(false);
+  const [handleHover, setHandleHover] = useState(false);
+  const resizeStart = useRef({ x: 0, w: 0 });
+  const clampWidth = (w) => Math.max(320, Math.min(w, Math.min(window.innerWidth * 0.8, 1000)));
+
+  const onResizeDown = (e) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resizeStart.current = { x: e.clientX, w: sidebarRef.current?.getBoundingClientRect().width || 400 };
+    setResizing(true);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  };
+  const onResizeMove = (e) => {
+    if (!resizing) return;
+    onWidthChange?.(clampWidth(resizeStart.current.w + (e.clientX - resizeStart.current.x)));
+  };
+  const endResize = () => {
+    if (!resizing) return;
+    setResizing(false);
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    onWidthCommit?.(sidebarRef.current?.getBoundingClientRect().width ?? null);
+  };
+  const onResizeKey = (e) => {
+    const current = sidebarRef.current?.getBoundingClientRect().width || 400;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      onWidthCommit?.(clampWidth(current + (e.key === 'ArrowRight' ? 24 : -24)));
+    } else if (e.key === 'Home' || e.key === 'Escape') {
+      onWidthCommit?.(null);
+    }
+  };
+
   const desktopStyle = {
     position: 'fixed',
     left: 0,
     top: 0,
     bottom: 0,
-    width: 'min(30vw, 550px)',
+    width: width ? `${width}px` : 'min(30vw, 550px)',
     minWidth: '320px',
+    maxWidth: '80vw',
     background: isDark ? '#0c0e17' : 'white',
     borderRight: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
     transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
-    transition: 'transform 0.3s ease',
+    transition: resizing ? 'none' : 'transform 0.3s ease',
     zIndex: 9999,
     display: 'flex',
     flexDirection: 'column',
@@ -179,7 +219,7 @@ const VenueResultsSidebar = ({
             borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
             background: isDark ? '#0c0e17' : 'white'
           }}>
-            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}. Hover a place to see it on the map.
+            Showing {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, totalResults)} of {totalResults}. {isMobile ? 'Tap a place for details.' : 'Hover a place to see it on the map.'}
           </div>
         )}
     </>
@@ -223,35 +263,9 @@ const VenueResultsSidebar = ({
     </div>
   );
 
-  return (
-    <>
-      {/* Sidebar */}
-      <div
-        className="venue-results-sidebar"
-        style={isMobile ? sheetStyle : desktopStyle}
-      >
-        {/* Drag handle (phones) */}
-        {isMobile && (
-          <div
-            onPointerDown={onHandleDown}
-            onPointerMove={onHandleMove}
-            onPointerUp={onHandleUp}
-            onPointerCancel={onHandleUp}
-            role="button"
-            aria-label="Drag to resize the results. Tap to step through sizes."
-            style={{ padding: '10px 0 8px', cursor: 'grab', touchAction: 'none', flexShrink: 0, display: 'flex', justifyContent: 'center' }}
-          >
-            <span style={{ width: 40, height: 5, borderRadius: 999, background: isDark ? '#475569' : '#cbd5e1' }} />
-          </div>
-        )}
-
-        {isMobile && headerBlock}
-        {!isMobile && slimBar}
-
-        {/* Venue list, with the filters panel opening over it */}
-        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        {panelOpen && (
-          <FiltersPanel
+  // The filters panel covers the list on desktop and the whole sheet on phones
+  const filtersPanel = (
+    <FiltersPanel
             isDark={isDark}
             onClose={() => setPanelOpen(false)}
             loading={loading}
@@ -270,8 +284,71 @@ const VenueResultsSidebar = ({
             priceAvailable={priceAvailable}
             sortBy={sortBy}
             onSortChange={onSortChange}
-          />
+    />
+  );
+
+  return (
+    <>
+      {/* Sidebar */}
+      <div
+        ref={sidebarRef}
+        className="venue-results-sidebar"
+        style={isMobile ? sheetStyle : desktopStyle}
+      >
+        {/* Resize handle on the right edge (desktop) */}
+        {!isMobile && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the results panel. Drag, or use the left and right arrow keys. Double-click to reset."
+            tabIndex={0}
+            onPointerDown={onResizeDown}
+            onPointerMove={onResizeMove}
+            onPointerUp={endResize}
+            onPointerCancel={endResize}
+            onDoubleClick={() => onWidthCommit?.(null)}
+            onKeyDown={onResizeKey}
+            onMouseEnter={() => setHandleHover(true)}
+            onMouseLeave={() => setHandleHover(false)}
+            title="Drag to resize. Double-click to reset."
+            style={{
+              position: 'absolute', top: 0, bottom: 0, right: -8, width: 16, zIndex: 30,
+              cursor: 'col-resize', touchAction: 'none',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            <span style={{
+              width: 6, height: 56, borderRadius: 999,
+              background: resizing || handleHover ? '#2563eb' : (isDark ? '#475569' : '#94a3b8'),
+              border: isDark ? '1px solid #0c0e17' : '1px solid #ffffff',
+              boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
+              transition: 'background 0.15s',
+            }} />
+          </div>
         )}
+        {/* Drag handle (phones) */}
+        {isMobile && (
+          <div
+            onPointerDown={onHandleDown}
+            onPointerMove={onHandleMove}
+            onPointerUp={onHandleUp}
+            onPointerCancel={onHandleUp}
+            role="button"
+            aria-label="Drag to resize the results. Tap to step through sizes."
+            style={{ padding: '10px 0 8px', cursor: 'grab', touchAction: 'none', flexShrink: 0, display: 'flex', justifyContent: 'center' }}
+          >
+            <span style={{ width: 40, height: 5, borderRadius: 999, background: isDark ? '#475569' : '#cbd5e1' }} />
+          </div>
+        )}
+
+        {panelOpen && isMobile && filtersPanel}
+
+        {isMobile && headerBlock}
+        {!isMobile && slimBar}
+
+        {/* Venue list, with the filters panel opening over it */}
+        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {panelOpen && !isMobile && filtersPanel}
         <div
           ref={listContainerRef}
           style={{
@@ -318,7 +395,8 @@ const VenueResultsSidebar = ({
               )}
             </div>
           ) : (
-            venues.map((venue, index) => {
+            <div className="mm-venue-grid">
+            {venues.map((venue, index) => {
               return (
                 <div 
                   key={venue.place_id}
@@ -333,12 +411,13 @@ const VenueResultsSidebar = ({
                   />
                 </div>
               );
-            })
+            })}
+            </div>
           )}
 
           {/* Pagination - Scrollable */}
           {totalPages > 1 && !loading && (
-            <div style={{
+            <div className="mm-tap" style={{
               marginTop: '20px',
               paddingTop: '20px',
               borderTop: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',

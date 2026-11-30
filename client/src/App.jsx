@@ -92,6 +92,28 @@ const App = (props) => {
   const { isDark, toggleTheme } = useTheme();
   const isMobile = useMediaQuery("(max-width: 768px)");
 
+  // Width of the results panel on desktop. null = automatic (30% of the screen, 320 to 550px).
+  // People can drag the panel's right edge to change it; the choice is remembered.
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem("midway-sidebar-width"));
+      return saved >= 320 ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const getSidebarPx = () =>
+    sidebarWidth
+      ? Math.min(sidebarWidth, Math.round(window.innerWidth * 0.8))
+      : Math.max(320, Math.min(window.innerWidth * 0.3, 550));
+  const commitSidebarWidth = (w) => {
+    setSidebarWidth(w);
+    try {
+      if (w) localStorage.setItem("midway-sidebar-width", String(Math.round(w)));
+      else localStorage.removeItem("midway-sidebar-width");
+    } catch { /* private mode: the width just resets next visit */ }
+  };
+
   // On mount, if URL has parameters, auto-trigger a search once places wrap loads
   const autoSearchFired = useRef(false);
 
@@ -358,8 +380,7 @@ const App = (props) => {
   const getMapPadding = () => {
     // Phones: the results sheet covers the bottom, so keep the markers in the top half
     if (window.innerWidth <= 768) return { top: 70, right: 24, bottom: isDetailedView ? 230 : Math.round(window.innerHeight * 0.5) + 20, left: 24 };
-    const sidebar = Math.max(320, Math.min(window.innerWidth * 0.3, 550));
-    return { top: 70, right: 90, bottom: 60, left: sidebar + 40 };
+    return { top: 70, right: 90, bottom: 60, left: getSidebarPx() + 40 };
   };
 
   // Zoom the map so every point in `bounds` is visible, but never closer than maxZoom
@@ -798,6 +819,18 @@ const App = (props) => {
     });
   }, [hoveredVenueId, markers]);
 
+  // After the panel is resized, fit the map again so nothing hides under it
+  const skipFirstResizeFit = useRef(true);
+  useEffect(() => {
+    if (skipFirstResizeFit.current) { skipFirstResizeFit.current = false; return undefined; }
+    if (isMobile || !map) return undefined;
+    const t = setTimeout(() => {
+      if (isDetailedView && detailedPlaceId) showMarkerForPlace(detailedPlaceId);
+      else if (midwayRestaurants.length > 0) showMarkersForAllPlaces();
+    }, 300);
+    return () => clearTimeout(t);
+  }, [sidebarWidth]);
+
   // Update map based on detailed view state
   useEffect(() => {
     if (isDetailedView && detailedPlaceId) {
@@ -1186,6 +1219,9 @@ const App = (props) => {
             onShare={handleShareSearch}
             extraLocations={extraLocations}
             isMobile={isMobile}
+            width={sidebarWidth}
+            onWidthChange={setSidebarWidth}
+            onWidthCommit={commitSidebarWidth}
             hoveredVenueId={hoveredVenueId}
             itemsPerPage={itemsPerPage}
             loading={loading}
@@ -1278,7 +1314,7 @@ const App = (props) => {
 
       {/* Modal/Detail Overlays */}
       {isDetailedView && (
-        <div style={{ position: "fixed", top: "24px", left: isMobile ? "16px" : "calc(min(30vw, 550px) + 24px)", zIndex: 10000 }}>
+        <div style={{ position: "fixed", top: "24px", left: isMobile ? "16px" : `${getSidebarPx() + 24}px`, zIndex: 10000 }}>
           <button
             onClick={() => {
               console.log('Resetting view');
