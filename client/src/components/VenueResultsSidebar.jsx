@@ -261,7 +261,7 @@ const VenueResultsSidebar = ({
                 disabled={currentPage === 1}
                 style={{
                   background: currentPage === 1 ? (isDark ? '#111321' : '#f1f5f9') : (isDark ? '#161928' : 'white'),
-                  color: currentPage === 1 ? (isDark ? '#475569' : '#94a3b8') : '#4F46E5',
+                  color: currentPage === 1 ? (isDark ? '#475569' : '#94a3b8') : '#2563eb',
                   border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
                   borderRadius: '8px',
                   padding: '6px 12px',
@@ -287,7 +287,7 @@ const VenueResultsSidebar = ({
                 disabled={currentPage === totalPages}
                 style={{
                   background: currentPage === totalPages ? (isDark ? '#111321' : '#f1f5f9') : (isDark ? '#161928' : 'white'),
-                  color: currentPage === totalPages ? (isDark ? '#475569' : '#94a3b8') : '#4F46E5',
+                  color: currentPage === totalPages ? (isDark ? '#475569' : '#94a3b8') : '#2563eb',
                   border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
                   borderRadius: '8px',
                   padding: '6px 12px',

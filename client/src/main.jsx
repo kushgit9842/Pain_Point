@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import EditorsRecommendation from "./pages/EditorsRecommendation.jsx";
 import "./index.css";
 import "./output.css";
+import "./styles/tokens.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
