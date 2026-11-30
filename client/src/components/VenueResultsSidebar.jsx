@@ -40,7 +40,8 @@ const VenueResultsSidebar = ({
   sortBy,
   onSortChange,
   filters,
-  onFiltersChange
+  onFiltersChange,
+  onShare
 }) => {
   const listContainerRef = useRef(null);
   // Start with the refine controls hidden on short screens so the results stay visible.
@@ -100,6 +101,7 @@ const VenueResultsSidebar = ({
           collapsed={collapsed}
           onToggleCollapsed={() => setCollapsed((c) => !c)}
           summary={summary}
+          onShare={onShare}
         />
 
         {/* Filter Controls */}

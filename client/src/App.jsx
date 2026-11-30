@@ -18,7 +18,7 @@ import VenueResultsSidebar from "./components/VenueResultsSidebar";
 import { Navigation, SlidersHorizontal, Calendar } from "lucide-react";
 import MapControls from "./components/MapControls";
 import "./MapOverlay.css";
-import { applyVenueView, DEFAULT_FILTERS } from "./utils/venueView";
+import { applyVenueView, DEFAULT_FILTERS, SORT_OPTIONS } from "./utils/venueView";
 import { customMapStyle } from "./placeCard/mapStyles";
 
 // Main App component
@@ -36,8 +36,20 @@ const App = (props) => {
   const [location1Coords, setLocation1Coords] = useState(null);
   const [location2Coords, setLocation2Coords] = useState(null);
   const [allVenues, setMidwayRestaurants] = useState([]); // everything the server returned
-  const [sortBy, setSortBy] = useState("fairest");
-  const [venueFilters, setVenueFilters] = useState(DEFAULT_FILTERS);
+  // Sort and filters can come from a shared link (?sort=..&hideClosed=1&minRating=4&maxPrice=2)
+  const [sortBy, setSortBy] = useState(() => {
+    const v = new URLSearchParams(window.location.search).get("sort");
+    return SORT_OPTIONS.some((o) => o.id === v) ? v : "fairest";
+  });
+  const [venueFilters, setVenueFilters] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    return {
+      hideClosed: q.get("hideClosed") === "1",
+      minRating: Number(q.get("minRating")) || 0,
+      maxPrice: Number(q.get("maxPrice")) || 0,
+    };
+  });
+  const [shareToast, setShareToast] = useState("");
   // The sorted and filtered list that the sidebar and the map both use
   const midwayRestaurants = useMemo(
     () => applyVenueView(allVenues, sortBy, venueFilters),
@@ -921,6 +933,54 @@ const App = (props) => {
     }
   };
 
+  // Keep the address bar in sync with the current search so the link can be shared.
+  useEffect(() => {
+    if (location.pathname !== '/venues' || !location1 || !location2) return;
+    const p = new URLSearchParams();
+    p.set('loc1', location1);
+    p.set('loc2', location2);
+    p.set('travelMode', travelMode);
+    p.set('placeType', placeType);
+    p.set('searchMode', searchMode);
+    p.set('radius', String(searchRadius));
+    p.set('margin', String(timeDifferenceMargin));
+    if (sortBy !== 'fairest') p.set('sort', sortBy);
+    if (venueFilters.hideClosed) p.set('hideClosed', '1');
+    if (venueFilters.minRating) p.set('minRating', String(venueFilters.minRating));
+    if (venueFilters.maxPrice) p.set('maxPrice', String(venueFilters.maxPrice));
+    // Only keep the meeting time while it is still in the future
+    const when = new Date(`${selectedDate}T${selectedTime}:00`);
+    if (!isNaN(when.getTime()) && when.getTime() > Date.now()) {
+      p.set('date', selectedDate);
+      p.set('time', selectedTime);
+    }
+    window.history.replaceState(window.history.state, '', `${location.pathname}?${p.toString()}`);
+  }, [location1, location2, travelMode, placeType, searchMode, searchRadius, timeDifferenceMargin, sortBy, venueFilters, selectedDate, selectedTime, location.key]);
+
+  const showToast = (message) => {
+    setShareToast(message);
+    setTimeout(() => setShareToast(""), 2600);
+  };
+
+  const handleShareSearch = async () => {
+    const url = window.location.href;
+    // Phones get the native share sheet; desktops copy the link.
+    if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+      try {
+        await navigator.share({ title: 'Places halfway between us', text: 'Here are places we could meet halfway:', url });
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Link copied. Send it to your friend.');
+    } catch {
+      window.prompt('Copy this link to share', url);
+    }
+  };
+
   // Go back to the first page when sorting or filtering changes
   useEffect(() => { setCurrentPage(1); }, [sortBy, venueFilters]);
 
@@ -1040,6 +1100,7 @@ const App = (props) => {
             onSortChange={setSortBy}
             filters={venueFilters}
             onFiltersChange={setVenueFilters}
+            onShare={handleShareSearch}
             hoveredVenueId={hoveredVenueId}
             itemsPerPage={itemsPerPage}
             loading={loading}
@@ -1060,6 +1121,13 @@ const App = (props) => {
           />
         )}
       </div>
+
+      {/* Share confirmation */}
+      {shareToast && (
+        <div role="status" style={{ position: "fixed", bottom: "28px", left: "50%", transform: "translateX(-50%)", zIndex: 10010, background: "#0f172a", color: "#fff", padding: "10px 18px", borderRadius: "999px", fontSize: "14px", fontWeight: 600, boxShadow: "0 8px 24px rgba(0,0,0,0.25)" }}>
+          {shareToast}
+        </div>
+      )}
 
       {/* Floating Error banner */}
       {error && (

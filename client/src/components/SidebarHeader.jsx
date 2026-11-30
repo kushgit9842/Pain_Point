@@ -1,5 +1,5 @@
 import React from 'react'
-import { Sun, Moon, ArrowLeft, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react'
+import { Sun, Moon, ArrowLeft, SlidersHorizontal, ChevronDown, ChevronUp, Share2 } from 'lucide-react'
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions'
 
 const shortName = (value) => (value || '').split(',')[0].trim();
@@ -19,6 +19,7 @@ const SidebarHeader = ({
   collapsed,
   onToggleCollapsed,
   summary,
+  onShare,
 }) => {
   const text = isDark ? '#f8fafc' : '#0f172a';
   const muted = isDark ? '#94a3b8' : '#64748b';
@@ -72,6 +73,21 @@ const SidebarHeader = ({
         >
           <ArrowLeft size={16} /> New search
         </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {onShare && (
+          <button
+            type="button"
+            onClick={onShare}
+            title="Copy a link to these results"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px',
+              borderRadius: 999, background: 'none', border: `1px solid ${border}`,
+              cursor: 'pointer', color: text, fontSize: 13, fontWeight: 600,
+            }}
+          >
+            <Share2 size={14} /> Share
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleDark}
@@ -85,6 +101,7 @@ const SidebarHeader = ({
         >
           {isDark ? <Sun size={16} /> : <Moon size={16} />}
         </button>
+        </div>
       </div>
 
       {/* Title */}
