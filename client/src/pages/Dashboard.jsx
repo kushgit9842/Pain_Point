@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight, Search,
-  Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon
+  Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon, LocateFixed, Loader2
 } from 'lucide-react';
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 import './dashboard.css';
@@ -154,6 +154,8 @@ const Dashboard = () => {
   const [travelMode, setTravelMode] = useState(location.state?.travelMode || new URLSearchParams(location.search).get('travelMode') || 'driving');
   const [placeType, setPlaceType] = useState(location.state?.placeType || new URLSearchParams(location.search).get('placeType') || 'restaurant');
   const [showError, setShowError] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState('');
   const [loc1, setLoc1] = useState(stateLoc1);
   const [loc2, setLoc2] = useState(stateLoc2);
 
@@ -344,6 +346,36 @@ const Dashboard = () => {
     handleFindMidway();
   };
 
+  const useMyLocation = () => {
+    setLocateError('');
+    if (!navigator.geolocation) {
+      setLocateError('Your browser does not support location. Please type your address.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/reverse_geocode?lat=${coords.latitude}&lng=${coords.longitude}`);
+          const json = await res.json();
+          if (!res.ok || !json.address) throw new Error(json.error || 'lookup failed');
+          setQuery1(json.address); setLoc1(json.address); setOptions1([]); setShowError(false);
+        } catch {
+          setLocateError('We could not work out your address. Please type it instead.');
+        } finally {
+          setLocating(false);
+        }
+      },
+      (err) => {
+        setLocating(false);
+        setLocateError(err.code === 1
+          ? 'Location access was blocked. Allow it in your browser, or type your address.'
+          : 'We could not get your location. Please type your address.');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
+
   const tryExample = () => {
     const a = 'Indiranagar, Bengaluru, Karnataka, India';
     const b = 'Koramangala, Bengaluru, Karnataka, India';
@@ -411,6 +443,12 @@ const Dashboard = () => {
                     onKeyDown={handleKeyDown1}
                   />
                 </div>
+                {!query1 && (
+                  <button type="button" className="dash-locate-btn" onClick={useMyLocation} disabled={locating} title="Use my current location">
+                    {locating ? <Loader2 size={14} className="dash-spin" /> : <LocateFixed size={14} />}
+                    <span>{locating ? 'Locating…' : 'Use my location'}</span>
+                  </button>
+                )}
                 {query1 && (
                   <button type="button" className="dash-search-clear" onClick={handleClear1} title="Clear" aria-label="Clear your location">
                     <X size={16} />
@@ -461,6 +499,9 @@ const Dashboard = () => {
                 )}
               </div>
             </div>
+            {locateError && (
+              <p className="dash-error" role="alert">{locateError}</p>
+            )}
             {showError && !bothFilled && (
               <p className="dash-error" role="alert">Please choose both locations from the suggestions to continue.</p>
             )}

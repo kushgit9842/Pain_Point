@@ -1921,3 +1921,27 @@ body { width: 100%; }
 .dark .dash-fair-col.bad { background: #2a1517; border-color: #5b1f24; }
 .dark .dash-fair-col.good { background: #0f2a1a; border-color: #1c5a35; }
 .dark .dash-fair-col p { color: #cbd5e1; }
+
+/* ─── Use my location ─── */
+.dash-locate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dash-locate-btn:hover:not(:disabled) { background: #dbeafe; }
+.dash-locate-btn:disabled { opacity: 0.7; cursor: progress; }
+.dash-spin { animation: dash-spin 0.9s linear infinite; }
+@keyframes dash-spin { to { transform: rotate(360deg); } }
+.dark .dash-locate-btn { color: #93c5fd; background: #172554; border-color: #1e3a8a; }
+.dark .dash-locate-btn:hover:not(:disabled) { background: #1e3a8a; }

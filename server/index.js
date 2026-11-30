@@ -389,6 +389,31 @@ app.get("/api/autocomplete", async (req, res) => {
   res.json({ predictions });
 });
 
+// API endpoint: turn the browser's coordinates into a readable address
+app.get("/api/reverse_geocode", async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return res.status(400).json({ error: "Valid lat and lng are required." });
+  }
+  try {
+    const response = await axios.get(
+      `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${Maps_API_KEY}`
+    );
+    if (response.data.status !== "OK" || !response.data.results.length) {
+      return res.status(404).json({ error: "Could not find an address for this location." });
+    }
+    // Skip Plus Codes (e.g. "7J4V+HM") when a real street address is available.
+    const best =
+      response.data.results.find((r) => !r.types.includes("plus_code")) ||
+      response.data.results[0];
+    res.json({ address: best.formatted_address });
+  } catch (error) {
+    console.error("Reverse geocode error:", error.message);
+    res.status(500).json({ error: "Failed to look up your location." });
+  }
+});
+
 // API endpoint to find a midway restaurant
 app.post("/api/find_midway_restaurant", async (req, res) => {
 
