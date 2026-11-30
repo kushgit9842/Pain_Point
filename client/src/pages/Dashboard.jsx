@@ -7,6 +7,7 @@ import {
 import { VENUE_TYPES, TRAVEL_MODES } from '../constants/searchOptions';
 import SuggestionDropdown from '../components/SuggestionDropdown';
 import useTheme from '../hooks/useTheme';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 import LocationField from '../components/LocationField';
 import './dashboard.css';
 
@@ -117,6 +118,7 @@ const Dashboard = () => {
   const [highlightedIndex2, setHighlightedIndex2] = useState(-1);
 
   const { isDark, toggleTheme } = useTheme();
+  useDocumentTitle('Midway: find the fairest place to meet up');
 
   const debounce1 = useRef(null);
   const debounce2 = useRef(null);

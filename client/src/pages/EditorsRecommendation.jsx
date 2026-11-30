@@ -3,6 +3,7 @@ import { ArrowLeft, Instagram, Globe, MapPin } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './dashboard.css';
 import useTheme from '../hooks/useTheme';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 
 const slugify = (text) => {
   return text
@@ -218,6 +219,7 @@ const recommendations = [
 const EditorsRecommendation = () => {
   const navigate = useNavigate();
   useTheme(); // applies the saved or device theme on this page too
+  useDocumentTitle("Editor's Picks · Midway");
   const { hash } = useLocation();
 
   useEffect(() => {

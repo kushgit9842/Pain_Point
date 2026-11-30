@@ -20,6 +20,8 @@ import MapControls from "./components/MapControls";
 import "./MapOverlay.css";
 import useTheme from "./hooks/useTheme";
 import useMediaQuery from "./hooks/useMediaQuery";
+import useDocumentTitle from "./hooks/useDocumentTitle";
+import { VENUE_TYPES } from "./constants/searchOptions";
 import { PERSON_COLORS } from "./constants/people";
 import {
   applyVenueView, DEFAULT_SORT, parseSort, anyPriceAvailable, isPriceSort,
@@ -52,6 +54,7 @@ const App = (props) => {
   const [shareToast, setShareToast] = useState("");
   // Do these places have prices at all? (cafes and restaurants mostly do; hotels and parks do not)
   const priceAvailable = useMemo(() => anyPriceAvailable(allVenues), [allVenues]);
+
   // The sorted and filtered list that the sidebar and the map both use
   const midwayRestaurants = useMemo(
     () => applyVenueView(allVenues, sortBy),
@@ -82,6 +85,16 @@ const App = (props) => {
     return now.toTimeString().slice(0, 5);
   });
   const [placeType, setPlaceType] = useState(() => location.state?.placeType || new URLSearchParams(window.location.search).get('placeType') || "restaurant");
+
+  // Browser tab title, e.g. "17 cafes halfway · Midway"
+  const venueTypeInfo = VENUE_TYPES.find((v) => v.id === placeType);
+  useDocumentTitle(
+    loading
+      ? `Finding ${venueTypeInfo?.plural || "places"}… · Midway`
+      : allVenues.length > 0
+        ? `${midwayRestaurants.length} ${venueTypeInfo?.plural || "places"} halfway · Midway`
+        : "Find places halfway · Midway"
+  );
   const [travelMode, setTravelMode] = useState(() => {
     const m = location.state?.travelMode || new URLSearchParams(window.location.search).get('travelMode');
     return ["driving", "walking", "bicycling"].includes(m) ? m : "driving"; // transit is no longer supported
