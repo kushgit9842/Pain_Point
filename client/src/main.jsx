@@ -8,9 +8,12 @@ import EditorsRecommendation from "./pages/EditorsRecommendation.jsx";
 import { PrivacyPolicy, TermsOfService } from "./pages/Legal.jsx";
 import CookieNotice from "./components/CookieNotice.jsx";
 import OfflineBanner from "./components/OfflineBanner.jsx";
+import { initAnalytics } from "./utils/analytics";
 import "./index.css";
 import "./output.css";
 import "./styles/tokens.css";
+
+initAnalytics();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

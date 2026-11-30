@@ -10,6 +10,7 @@ import useTheme from '../hooks/useTheme';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import LocationField from '../components/LocationField';
 import { SITE } from '../constants/site';
+import { track } from '../utils/analytics';
 import './dashboard.css';
 
 const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeMin, amPm, setAmPm, onClose }) => {
@@ -325,6 +326,7 @@ const Dashboard = () => {
   };
 
   const useMyLocation = () => {
+    track('use_location');
     setLocateError('');
     if (!navigator.geolocation) {
       setLocateError('Your browser does not support location. Please type your address.');
@@ -355,6 +357,7 @@ const Dashboard = () => {
   };
 
   const applyRecent = (r) => {
+    track('recent_search_used');
     setQuery1(r.loc1); setLoc1(r.loc1);
     setQuery2(r.loc2); setLoc2(r.loc2);
     setExtras((r.extras || []).slice(0, 2).map((v) => ({ query: v, loc: v })));
@@ -368,6 +371,7 @@ const Dashboard = () => {
     : (VENUE_TYPES.find((v) => v.id === r.placeType)?.label || ''));
 
   const tryExample = () => {
+    track('try_example');
     const a = 'Indiranagar, Bengaluru, Karnataka, India';
     const b = 'Koramangala, Bengaluru, Karnataka, India';
     setQuery1(a); setLoc1(a); setQuery2(b); setLoc2(b);

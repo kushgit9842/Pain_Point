@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight, ArrowLeft, SlidersHorizontal, Map as MapI
 import VenueCard from './VenueCard';
 import SidebarHeader from './SidebarHeader';
 import FiltersPanel from './FiltersPanel';
+import { track } from '../utils/analytics';
 import VenueCardSkeleton from './VenueCardSkeleton';
 import { SORT_OPTIONS } from '../utils/venueView';
 import { VENUE_TYPES, TRAVEL_MODES, CUSTOM_TYPE } from '../constants/searchOptions';
@@ -237,7 +238,7 @@ const VenueResultsSidebar = ({
           summary={[summary, sortLabel].filter(Boolean).join(' · ')}
           compact={isMobile}
           hideFilters={!isMobile}
-          onOpenFilters={() => { setPanelOpen(true); if (isMobile) setSheetState('full'); }}
+          onOpenFilters={() => { track('filters_opened'); setPanelOpen(true); if (isMobile) setSheetState('full'); }}
           onShare={onShare}
           extraLocations={extraLocations}
         />
@@ -278,7 +279,7 @@ const VenueResultsSidebar = ({
       </button>
       <button
         type="button"
-        onClick={() => setPanelOpen(true)}
+        onClick={() => { track('filters_opened'); setPanelOpen(true); }}
         aria-haspopup="dialog"
         style={{
           flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 12,

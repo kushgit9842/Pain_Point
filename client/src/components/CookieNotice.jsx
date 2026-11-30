@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { analyticsEnabled } from '../utils/analytics';
 
 const STORAGE_KEY = 'midway-notice-ack';
 
@@ -26,7 +27,8 @@ const CookieNotice = () => {
     <div className="mm-notice" role="region" aria-label="Cookies and privacy">
       <p className="mm-notice-text">
         Midway has no ads or tracking cookies. We save your theme and layout choices in your browser,
-        and Google Maps may use cookies to show the map.{' '}
+        and Google Maps may use cookies to show the map.
+        {analyticsEnabled ? ' We also count visits anonymously, without cookies.' : ''}{' '}
         <Link to="/privacy">Read our privacy policy</Link>.
       </p>
       <button type="button" className="mm-notice-btn" onClick={dismiss}>Got it</button>

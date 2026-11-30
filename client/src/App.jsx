@@ -22,6 +22,7 @@ import useTheme from "./hooks/useTheme";
 import useMediaQuery from "./hooks/useMediaQuery";
 import useDocumentTitle from "./hooks/useDocumentTitle";
 import { searchErrorMessage, networkErrorMessage } from "./utils/apiErrors";
+import { track } from "./utils/analytics";
 import { VENUE_TYPES, CUSTOM_TYPE } from "./constants/searchOptions";
 import { PERSON_COLORS } from "./constants/people";
 import {
@@ -94,9 +95,9 @@ const App = (props) => {
   const venueTypeInfo = placeType === "custom" ? CUSTOM_TYPE : VENUE_TYPES.find((v) => v.id === placeType);
   useDocumentTitle(
     loading
-      ? (placeType === "custom" ? `Searching for “${searchQuery}”… · Midway` : `Finding ${venueTypeInfo?.plural || "places"}… · Midway`)
+      ? (placeType === "custom" ? "Searching… · Midway" : `Finding ${venueTypeInfo?.plural || "places"}… · Midway`)
       : allVenues.length > 0
-        ? (placeType === "custom" ? `${midwayRestaurants.length} results for “${searchQuery}” · Midway` : `${midwayRestaurants.length} ${venueTypeInfo?.plural || "places"} halfway · Midway`)
+        ? (placeType === "custom" ? `${midwayRestaurants.length} results halfway · Midway` : `${midwayRestaurants.length} ${venueTypeInfo?.plural || "places"} halfway · Midway`)
         : "Find places halfway · Midway"
   );
   const [travelMode, setTravelMode] = useState(() => {
@@ -998,18 +999,22 @@ const App = (props) => {
       }
 
       if (response.ok && Array.isArray(data)) {
+        track("search_results", { type: placeType, count: data.length, people: 2 + extraLocations.length, mode: searchMode, travel: travelMode });
         setMidwayRestaurants(data);
         setIsSidebarOpen(true); // Automatically open sidebar when results are loaded
         // setShowFilters(false);
       } else if (data?.code === "NO_RESULTS") {
+        track("search_no_results", { type: placeType, people: 2 + extraLocations.length });
         setMidwayRestaurants([]); // nothing matched, so do not keep the old pins
         setNoResults(true);
       } else {
+        track("search_error", { code: data?.code || `status_${response.status}` });
         setError(searchErrorMessage(response.status, data));
       }
     } catch (err) {
       console.error("Fetch error:", err);
       // the server could not be reached at all (offline, asleep or down)
+      track("search_error", { code: "network" });
       setError(networkErrorMessage());
     } finally {
       setLoading(false);
@@ -1098,6 +1103,7 @@ const App = (props) => {
   };
 
   const handleShareSearch = async () => {
+    track("share_results");
     const url = window.location.href;
     // Phones get the native share sheet; desktops copy the link.
     if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
@@ -1237,6 +1243,7 @@ const App = (props) => {
               console.log('Venue clicked in App.jsx:', placeId);
               setDetailedPlaceId(placeId);
               setIsDetailedView(true);
+              track("place_opened", { type: placeType });
               if (isMobile) setMobileView('map'); // phones: show where it is
             }}
             selectedVenueId={detailedPlaceId}
@@ -1246,13 +1253,13 @@ const App = (props) => {
             totalResults={midwayRestaurants.length}
             totalAll={allVenues.length}
             sortBy={sortBy}
-            onSortChange={setSortBy}
+            onSortChange={(value) => { setSortBy(value); track("sort_changed", { sort: value }); }}
             priceAvailable={priceAvailable}
             onShare={handleShareSearch}
             extraLocations={extraLocations}
             isMobile={isMobile}
             mobileView={mobileView}
-            onMobileViewChange={setMobileView}
+            onMobileViewChange={(view) => { setMobileView(view); track("map_view_toggled", { view }); }}
             width={sidebarWidth}
             onWidthChange={setSidebarWidth}
             onWidthCommit={commitSidebarWidth}

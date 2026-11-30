@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useVenueData } from "./useVenueData";
+import { track } from "../../utils/analytics";
 import "./VenueCard.css";
 
 /* ─── SVG Icons ─────────────────────────────────────────── */
@@ -114,6 +115,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
 
   const handleDirections = (e) => {
     e.stopPropagation();
+    track("directions");
     const loc = placeData?.geometry?.location;
     if (loc) {
       window.open(
@@ -125,6 +127,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
 
   const handleBookCab = (e) => {
     e.stopPropagation();
+    track("book_cab");
     const loc = placeData?.geometry?.location;
     if (loc) {
       const name = encodeURIComponent(placeData?.name || "");
@@ -138,6 +141,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
 
   const handleAddToCalendar = (e) => {
     e.stopPropagation();
+    track("add_to_calendar");
     const name = encodeURIComponent(placeData?.name || "Meeting");
     window.open(
       `https://calendar.google.com/calendar/r/eventedit?text=${name}&details=Meeting+at+${name}`,
@@ -148,6 +152,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
   const handleShare = (e) => {
     e.stopPropagation();
     setMenuOpen(false);
+    track("share_place");
     const loc = placeData?.geometry?.location;
     const name = encodeURIComponent(placeData?.name || "");
     // Build a Google Maps search/place link
@@ -163,6 +168,7 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
   const handleCall = (e) => {
     e.stopPropagation();
     setMenuOpen(false);
+    track("copy_phone");
     const phone = placeData?.formatted_phone_number;
     if (!phone) {
       showToast("No phone number available", "error");

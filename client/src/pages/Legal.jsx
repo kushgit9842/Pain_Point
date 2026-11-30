@@ -4,6 +4,7 @@ import { ArrowLeft, Sun, Moon } from 'lucide-react';
 import useTheme from '../hooks/useTheme';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { SITE } from '../constants/site';
+import { analyticsEnabled } from '../utils/analytics';
 import './legal.css';
 
 // ── Content ───────────────────────────────────────────────────────────────
@@ -37,6 +38,7 @@ const PRIVACY = [
         'Google Fonts delivers the fonts used on the site. Google can see your IP address when your browser loads them.',
         'Google Gemini may be used to draft short pieces of text, such as an invitation message. Only the place name, its address and the travel times are sent.',
         'Vercel hosts the website and our server.',
+        ...(analyticsEnabled ? ['Umami provides our anonymous visit and action counts.'] : []),
       ] },
       'These companies handle information under their own terms and privacy policies.',
     ],
@@ -50,7 +52,16 @@ const PRIVACY = [
   {
     heading: 'Analytics',
     blocks: [
-      'We do not currently use analytics. If we add privacy-friendly analytics in the future, we will say so on this page first.',
+      ...(analyticsEnabled
+        ? [
+            'We use Umami, a privacy-focused tool, to count visits and actions anonymously: which pages are viewed, how many searches are made, the type of place and way of travelling chosen, and which buttons are tapped (for example Directions or Share). This helps us see what works and fix what does not.',
+            { list: [
+              'It does not use cookies and does not follow you across other websites.',
+              'It respects your browser\'s "Do Not Track" setting.',
+              'We never send the addresses or text you type, and the search details in the page address are left out.',
+            ] },
+          ]
+        : ['We do not currently use analytics. If we add privacy-friendly analytics in the future, we will say so on this page first.']),
     ],
   },
   {
