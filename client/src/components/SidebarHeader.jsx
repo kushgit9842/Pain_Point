@@ -1,6 +1,7 @@
 import React from 'react'
 import { Sun, Moon, ArrowLeft, SlidersHorizontal, ChevronRight, Share2 } from 'lucide-react'
 import { VENUE_TYPES } from '../constants/searchOptions'
+import { PERSON_COLORS } from '../constants/people'
 
 const shortName = (value) => (value || '').split(',')[0].trim();
 
@@ -94,14 +95,14 @@ const SidebarHeader = ({
       {/* Who is A and B */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          {marker('A', '#2563eb')}
+          {marker('A', PERSON_COLORS[0])}
           <span style={{ fontSize: 13, fontWeight: 600, color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {shortName(location1) || 'Location A'}
           </span>
           <span style={{ fontSize: 12, color: muted }}>(Person A)</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          {marker('B', '#2563eb')}
+          {marker('B', PERSON_COLORS[1])}
           <span style={{ fontSize: 13, fontWeight: 600, color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {shortName(location2) || 'Location B'}
           </span>
@@ -109,7 +110,7 @@ const SidebarHeader = ({
         </div>
         {extraLocations.map((loc, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-            {marker('CD'[i], '#2563eb')}
+            {marker('CD'[i], PERSON_COLORS[2 + i])}
             <span style={{ fontSize: 13, fontWeight: 600, color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {shortName(loc)}
             </span>

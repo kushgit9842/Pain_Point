@@ -4,7 +4,8 @@ const MapControls = ({
   isSatellite, 
   is3D, 
   onToggleMapType, 
-  onFullscreen, 
+  onFullscreen,
+  onFitAll,
   onZoomIn, 
   onZoomOut, 
   onToggle3D 
@@ -40,6 +41,14 @@ const MapControls = ({
             <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>fullscreen</span>
           </button>
           
+          <button
+            className="map-control-button"
+            onClick={onFitAll}
+            title="Show all results"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>zoom_out_map</span>
+          </button>
+
           <div className="h-px bg-slate-200 mx-2" />
           
           <button 

@@ -19,6 +19,7 @@ import { Navigation, SlidersHorizontal, Calendar } from "lucide-react";
 import MapControls from "./components/MapControls";
 import "./MapOverlay.css";
 import useTheme from "./hooks/useTheme";
+import { PERSON_COLORS } from "./constants/people";
 import { applyVenueView, DEFAULT_FILTERS, SORT_OPTIONS } from "./utils/venueView";
 import { customMapStyle } from "./placeCard/mapStyles";
 
@@ -350,6 +351,30 @@ const App = (props) => {
   };
 
 
+  // Map pin used for venues; the highlighted one is bigger and red
+  const makePinIcon = (fill, width, height) => ({
+    url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      `<svg width="24" height="34" viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12c0 8.5 12 22 12 22s12-13.5 12-22C24 5.373 18.627 0 12 0zm0 16c-2.209 0-4-1.791-4-4s1.791-4 4-4 4 1.791 4 4-1.791 4-4 4z" fill="${fill}"/></svg>`
+    ),
+    scaledSize: new window.google.maps.Size(width, height),
+    anchor: new window.google.maps.Point(width / 2, height)
+  });
+
+  // Keep markers clear of the results sidebar (left) and the controls (right)
+  const getMapPadding = () => {
+    if (window.innerWidth <= 768) return { top: 60, right: 40, bottom: 60, left: 40 };
+    const sidebar = Math.max(320, Math.min(window.innerWidth * 0.3, 550));
+    return { top: 70, right: 90, bottom: 60, left: sidebar + 40 };
+  };
+
+  // Zoom the map so every point in `bounds` is visible, but never closer than maxZoom
+  const fitMapToBounds = (bounds, maxZoom = 17) => {
+    map.fitBounds(bounds, getMapPadding());
+    window.google.maps.event.addListenerOnce(map, "idle", () => {
+      if (map.getZoom() > maxZoom) map.setZoom(maxZoom);
+    });
+  };
+
   // People C and D (if any) come with each venue as `participants`
   const getExtraPeople = (venue) => (venue?.participants || []).slice(2);
   const makePersonMarker = (position, letter) => new window.google.maps.Marker({
@@ -358,7 +383,7 @@ const App = (props) => {
     title: `Location ${letter}`,
     icon: {
       path: window.google.maps.SymbolPath.CIRCLE,
-      fillColor: "#0B57D0",
+      fillColor: PERSON_COLORS["ABCD".indexOf(letter)] || PERSON_COLORS[0],
       fillOpacity: 1,
       strokeColor: "#FFFFFF",
       strokeWeight: 2,
@@ -415,7 +440,7 @@ const App = (props) => {
       title: "Location 2",
       icon: {
         path: window.google.maps.SymbolPath.CIRCLE,
-        fillColor: "#0B57D0",
+        fillColor: PERSON_COLORS[1],
         fillOpacity: 1,
         strokeColor: "#FFFFFF",
         strokeWeight: 2,
@@ -465,6 +490,8 @@ const App = (props) => {
           anchor: new window.google.maps.Point(12, 34)
         }
       });
+
+      marker.placeId = restaurant.place_id;
 
       // Remove global state update to prevent sidebar re-rendering
       // marker.addListener("mouseover", () => {
@@ -524,7 +551,7 @@ const App = (props) => {
     });
 
     setMarkers(newMarkers);
-    map.fitBounds(bounds);
+    fitMapToBounds(bounds);
 
     window.google.maps.event.trigger(map, "resize");
 
@@ -640,7 +667,7 @@ const App = (props) => {
       title: "Location 2",
       icon: {
         path: window.google.maps.SymbolPath.CIRCLE,
-        fillColor: "#0B57D0",
+        fillColor: PERSON_COLORS[1],
         fillOpacity: 1,
         strokeColor: "#FFFFFF",
         strokeWeight: 2,
@@ -693,8 +720,13 @@ const App = (props) => {
       ...extraPeople.map((p, i) => makePersonMarker({ lat: p.lat, lng: p.lng }, 'CD'[i]))
     );
     setMarkers(newMarkers);
-    map.setCenter({ lat: selected.lat, lng: selected.lon });
-    map.setZoom(16);
+    // Show the place and everyone's starting point together
+    const detailBounds = new window.google.maps.LatLngBounds();
+    detailBounds.extend(selectedPlaceCoords);
+    detailBounds.extend(loc1Coords);
+    detailBounds.extend(loc2Coords);
+    extraPeople.forEach((p) => detailBounds.extend({ lat: p.lat, lng: p.lng }));
+    fitMapToBounds(detailBounds, 16);
 
     // Display dotted and solid routes to the selected place using Directions API
     const lineSymbol = {
@@ -728,33 +760,28 @@ const App = (props) => {
       const loc1Polyline = new window.google.maps.Polyline({
         path: path1,
         geodesic: true,
-        strokeColor: '#0B57D0',
-        strokeOpacity: 0,
-        strokeWeight: 4,
-        icons: [{
-          icon: lineSymbol,
-          offset: '0',
-          repeat: '15px'
-        }],
+        strokeColor: PERSON_COLORS[0],
+        strokeOpacity: 0.9,
+        strokeWeight: 5,
         map: map
       });
 
       const loc2Polyline = new window.google.maps.Polyline({
         path: path2,
         geodesic: true,
-        strokeColor: '#0B57D0',
-        strokeOpacity: 1.0,
-        strokeWeight: 4,
+        strokeColor: PERSON_COLORS[1],
+        strokeOpacity: 0.9,
+        strokeWeight: 5,
         map: map
       });
 
-      const extraColors = ['#7C3AED', '#059669'];
+      const extraColors = [PERSON_COLORS[2], PERSON_COLORS[3]];
       const extraPolylines = extraPaths.map((path, i) => new window.google.maps.Polyline({
         path,
         geodesic: true,
         strokeColor: extraColors[i],
-        strokeOpacity: 1.0,
-        strokeWeight: 4,
+        strokeOpacity: 0.9,
+        strokeWeight: 5,
         map: map
       }));
 
@@ -764,6 +791,17 @@ const App = (props) => {
       });
     });
   };
+
+  // Highlight the pin of the venue card the mouse is over
+  useEffect(() => {
+    if (!window.google?.maps) return;
+    markers.forEach((m) => {
+      if (!m.placeId) return;
+      const on = m.placeId === hoveredVenueId;
+      m.setIcon(on ? makePinIcon("#b31b25", 34, 48) : makePinIcon("#994100", 24, 34));
+      m.setZIndex(on ? 1000 : undefined);
+    });
+  }, [hoveredVenueId, markers]);
 
   // Update map based on detailed view state
   useEffect(() => {
@@ -1088,6 +1126,14 @@ const App = (props) => {
             if (mapRef.current.requestFullscreen) mapRef.current.requestFullscreen();
             else if (mapRef.current.webkitRequestFullscreen) mapRef.current.webkitRequestFullscreen();
             else if (mapRef.current.msRequestFullscreen) mapRef.current.msRequestFullscreen();
+          }}
+          onFitAll={() => {
+            if (isDetailedView) {
+              setIsDetailedView(false);
+              setDetailedPlaceId(null);
+            } else {
+              showMarkersForAllPlaces();
+            }
           }}
           onZoomIn={() => map?.setZoom(map.getZoom() + 1)}
           onZoomOut={() => map?.setZoom(map.getZoom() - 1)}
