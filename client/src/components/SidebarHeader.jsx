@@ -25,7 +25,7 @@ const SidebarHeader = ({
   const border = isDark ? '#1e293b' : '#e2e8f0';
   const accent = isDark ? '#60a5fa' : '#2563eb';
   const venue = VENUE_TYPES.find((v) => v.id === placeType);
-  const plural = venue ? `${venue.label.toLowerCase()}s` : 'places';
+  const plural = venue?.plural || 'places';
 
   const marker = (letter, color) => (
     <span

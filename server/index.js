@@ -124,6 +124,9 @@ const CATEGORY_TYPES = {
   park: ['park'],
   gym: ['gym'],
   hotel: ['lodging'],
+  bakery: ['bakery'],
+  movie_theater: ['movie_theater'],
+  shopping_mall: ['shopping_mall'],
 };
 
 // Types that say nothing about what a place mainly is.
