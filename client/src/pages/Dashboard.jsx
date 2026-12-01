@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import AccountMenu from '../auth/AccountMenu';
 import TopPicks from '../components/TopPicks';
+import SavedPlaces from '../components/SavedPlaces';
+import PlansTeaser from '../components/PlansTeaser';
 import {
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight, Search,
   Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon, LocateFixed, Loader2, Plus
@@ -89,30 +91,14 @@ const CalendarPopup = ({ date, setDate, timeHour, setTimeHour, timeMin, setTimeM
   )
 }
 
-// The last few searches, kept on this device so people can repeat them in one tap
-const RECENT_KEY = 'midway-recent-searches';
-const readRecent = () => {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-    return Array.isArray(list) ? list.slice(0, 3) : [];
-  } catch {
-    return [];
-  }
-};
-const saveRecent = (entry) => {
-  try {
-    const same = (r) => r.loc1 === entry.loc1 && r.loc2 === entry.loc2 && r.placeType === entry.placeType && (r.q || '') === (entry.q || '');
-    const list = [entry, ...readRecent().filter((r) => !same(r))].slice(0, 3);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
-  } catch { /* private mode: nothing is remembered */ }
-};
-const shortPlace = (value) => String(value || '').split(',')[0].trim();
+// Older versions kept recent searches (including the addresses typed) on this device. Remove them.
+try { localStorage.removeItem('midway-recent-searches'); } catch { /* ignore */ }
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { config: authConfig } = useAuth();
+  const { config: authConfig, user } = useAuth();
   const location = useLocation();
 
   const stateLoc1 = location.state?.loc1 || new URLSearchParams(location.search).get('loc1') || '';
@@ -123,7 +109,6 @@ const Dashboard = () => {
   // What the person typed when they chose "Something else"
   const [customQuery, setCustomQuery] = useState(location.state?.searchQuery || new URLSearchParams(location.search).get('q') || '');
   const [showError, setShowError] = useState(false);
-  const [recent, setRecent] = useState(readRecent);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
   // Up to two more people (C and D), from a shared link or when coming back from the results
@@ -302,15 +287,6 @@ const Dashboard = () => {
     
     extras.forEach((e, i) => params.set(`loc${i + 3}`, e.loc.trim()));
 
-    saveRecent({
-      loc1: loc1.trim(),
-      loc2: loc2.trim(),
-      extras: extras.map((e) => e.loc.trim()),
-      placeType,
-      q: placeType === 'custom' ? customQuery.trim() : '',
-      travelMode,
-    });
-
     navigate(`/venues?${params.toString()}`);
   };
 
@@ -360,28 +336,6 @@ const Dashboard = () => {
     );
   };
 
-  const applyRecent = (r) => {
-    track('recent_search_used');
-    setQuery1(r.loc1); setLoc1(r.loc1);
-    setQuery2(r.loc2); setLoc2(r.loc2);
-    setExtras((r.extras || []).slice(0, 2).map((v) => ({ query: v, loc: v })));
-    setPlaceType(r.placeType || 'restaurant');
-    setCustomQuery(r.q || '');
-    if (r.travelMode) setTravelMode(r.travelMode);
-    setOptions1([]); setOptions2([]); setShowError(false);
-  };
-  const recentLabel = (r) => (r.placeType === 'custom'
-    ? `“${r.q}”`
-    : (VENUE_TYPES.find((v) => v.id === r.placeType)?.label || ''));
-
-  const tryExample = () => {
-    track('try_example');
-    const a = 'Indiranagar, Bengaluru, Karnataka, India';
-    const b = 'Koramangala, Bengaluru, Karnataka, India';
-    setQuery1(a); setLoc1(a); setQuery2(b); setLoc2(b);
-    setOptions1([]); setOptions2([]); setShowError(false);
-  };
-
   const steps = [
     { icon: MapPin, title: 'Add everyone\'s locations', desc: 'Type where each person is starting from. Add up to four people, or tap Use my location.' },
     { icon: SlidersHorizontal, title: 'Choose what and how', desc: 'Pick a cafe, restaurant, bar, park, gym, hotel and more, or type anything else. Then choose drive, walk or bike.' },
@@ -424,33 +378,16 @@ const Dashboard = () => {
       <section className="dash-hero2">
         <h1>Find the fairest place to <span>meet up</span>.</h1>
         <p>Enter where everyone is starting. We suggest places that are about the same trip for each of you.</p>
+        {authConfig.authEnabled && !user && authConfig.freeSearches > 0 && (
+          <div className="dash-free-note">{authConfig.freeSearches} free searches when you sign in with Google. No card needed.</div>
+        )}
 
         <div className="dash-plan">
-          {/* Recent searches */}
-          {recent.length > 0 && (
-            <div className="dash-recent">
-              <span className="dash-recent-label">Recent</span>
-              {recent.map((r, i) => (
-                <button key={i} type="button" className="dash-recent-chip" onClick={() => applyRecent(r)} title="Use this search again">
-                  {shortPlace(r.loc1)} to {shortPlace(r.loc2)}{r.extras?.length ? ` +${r.extras.length}` : ''} · {recentLabel(r)}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="dash-recent-clear"
-                onClick={() => { try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ } setRecent([]); }}
-              >
-                Clear
-              </button>
-            </div>
-          )}
-
           {/* Step 1 */}
           <div className="dash-step">
             <div className="dash-step-head">
               <span className="dash-step-num">1</span>
               <h2>Where is everyone starting from?</h2>
-              <button type="button" className="dash-link-btn" onClick={tryExample}>Try an example</button>
             </div>
             <div className="dash-locs">
               <div className={`dash-field ${showError && !loc1.trim() ? 'error' : ''}`} ref={wrap1}>
@@ -671,7 +608,9 @@ const Dashboard = () => {
       </section>
 
       {/* ─── Top rated from your last search, or ideas ─── */}
+      <SavedPlaces />
       <TopPicks onChoose={chooseIdea} />
+      <PlansTeaser onStart={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
 
       {/* ─── How It Works ─── */}
       <section className="dash-how2" id="how">

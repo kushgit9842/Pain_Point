@@ -40,7 +40,7 @@ locations) plus these actions. None of them contain addresses or anything a pers
 | `filters_opened` | nothing |
 | `sort_changed` | which sort |
 | `map_view_toggled` | `map` or `list` (phones) |
-| `use_location`, `try_example`, `recent_search_used` | nothing |
+| `use_location` | nothing |
 
 In Umami, open **Events** to see these, and **Overview** for visitors, countries and devices.
 
