@@ -19,9 +19,13 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",
     "forward-meet": "file:..",
-    "helmet": "^8.3.0"
+    "google-auth-library": "^11.3.4",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.10"
+    "nodemon": "^3.1.10",
+    "pg-mem": "^3.0.14"
   }
 }

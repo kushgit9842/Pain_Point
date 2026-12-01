@@ -19,6 +19,18 @@ import {
   parseCoordinates, parseInvitationBody,
 } from './lib/validate.js';
 import { draftInvitation, geminiConfigured } from './lib/gemini.js';
+import { config, describeConfig } from './lib/config.js';
+import { publicPlans, getPlan } from './lib/plans.js';
+import {
+  initDb, upsertGoogleUser, getUserById, consumeCredit, refundCredit, grantBonusCredits,
+  createPayment, getPayment, listPayments, completePayment, adminStats,
+} from './lib/db.js';
+import {
+  verifyGoogleIdToken, signSession, attachUser, requireUser, requireAdmin, isAdmin, accountSummary,
+} from './lib/auth.js';
+import {
+  createOrder, verifyCheckoutSignature, verifyWebhookSignature, mockSignature,
+} from './lib/razorpay.js';
 import {
   apiLimiter, searchLimiter, searchDailyLimiter, autocompleteLimiter, detailsLimiter,
   photoLimiter, reverseGeocodeLimiter, invitationLimiter,
@@ -60,7 +72,8 @@ const allowedOrigins = new Set(
 app.use(cors({
   origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   methods: ['GET', 'POST', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'x-admin-token'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-token'],
+  exposedHeaders: ['X-Credits-Left', 'X-Plan'],
 }));
 
 // Refuse browser requests that come from a website that is not allowed
@@ -72,8 +85,148 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '20kb' }));
+// Keep the exact bytes of the body: Razorpay's webhook signature is calculated over them
+app.use(express.json({
+  limit: '20kb',
+  verify: (req, res, buf) => { if (req.originalUrl.startsWith('/api/billing/webhook')) req.rawBody = buf.toString('utf8'); },
+}));
 app.use('/api', apiLimiter);
+app.use('/api', attachUser);
+
+// ── Accounts, credits and payments ───────────────────────────────────────
+// When accounts are switched off (no Google sign-in / database set up yet) all of this
+// is skipped and the site is open to everyone, exactly as before.
+const accountsOn = config.authEnabled;
+if (accountsOn) await initDb();
+console.log('Accounts & payments:', describeConfig());
+
+const needAccounts = (req, res, next) =>
+  accountsOn ? next() : res.status(404).json({ error: 'Not found.', code: 'NOT_FOUND' });
+const needBilling = (req, res, next) =>
+  config.billingEnabled ? next() : res.status(503).json({ error: 'Payments are not available yet.', code: 'NOT_CONFIGURED' });
+const safe = (handler) => async (req, res) => {
+  try {
+    await handler(req, res);
+  } catch (error) {
+    const { status, body } = toResponse(error);
+    res.status(status).json(body);
+  }
+};
+
+// What the website needs to start up (public)
+app.get('/api/config', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    authEnabled: accountsOn,
+    billingEnabled: config.billingEnabled,
+    devLogin: config.devMode,
+    googleClientId: config.googleClientId || null,
+    freeSearches: config.freeSearches,
+    plans: publicPlans(),
+  });
+});
+
+// Sign in: the website sends the Google sign-in token, we answer with our own session
+app.post('/api/auth/google', needAccounts, safe(async (req, res) => {
+  const profile = await verifyGoogleIdToken(req.body?.credential);
+  const user = await upsertGoogleUser(profile);
+  res.json({ token: signSession(user), user: accountSummary(user) });
+}));
+
+// Local testing only: sign in as a made-up person (needs ALLOW_DEV_LOGIN=1, never in production)
+app.post('/api/auth/dev', needAccounts, safe(async (req, res) => {
+  if (!config.devMode) return res.status(404).json({ error: 'Not found.', code: 'NOT_FOUND' });
+  const email = String(req.body?.email || 'tester@example.com').toLowerCase().slice(0, 100);
+  const user = await upsertGoogleUser({ sub: 'dev:' + email, email, name: email.split('@')[0], picture: '' });
+  res.json({ token: signSession(user), user: accountSummary(user) });
+}));
+
+app.get('/api/me', needAccounts, requireUser, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ user: accountSummary(req.user) });
+});
+
+app.get('/api/billing/history', needAccounts, requireUser, safe(async (req, res) => {
+  const payments = await listPayments(req.user.id);
+  res.json({ payments: payments.map((p) => ({
+    id: p.id, plan: p.plan, amountRupees: p.amountPaise / 100, status: p.status, date: (p.paidAt || p.createdAt).toISOString(),
+  })) });
+}));
+
+// Step 1 of buying: start a payment for a plan (the price comes from the server, never the browser)
+app.post('/api/billing/order', needBilling, requireUser, safe(async (req, res) => {
+  const plan = getPlan(req.body?.plan);
+  if (!plan) throw badRequest('Choose a plan.');
+  const amountPaise = Math.round(plan.priceRupees * 100);
+  const order = await createOrder({
+    amountPaise, receipt: plan.id + '-' + Date.now(), notes: { plan: plan.id, user: req.user.id },
+  });
+  await createPayment({ id: order.id, userId: req.user.id, plan: plan.id, amountPaise, currency: 'INR' });
+  const reply = {
+    orderId: order.id, amount: order.amount, currency: order.currency, keyId: order.keyId, mock: config.razorpay.mock,
+    planName: plan.name, email: req.user.email, name: req.user.name || '',
+  };
+  if (config.razorpay.mock) {
+    reply.mockPaymentId = 'pay_mock_' + order.id.slice(-8);
+    reply.mockSignature = mockSignature(order.id, reply.mockPaymentId);
+  }
+  res.json(reply);
+}));
+
+// Step 2: the website reports a finished payment. We check Razorpay's signature first.
+app.post('/api/billing/verify', needBilling, requireUser, safe(async (req, res) => {
+  const { orderId, paymentId, signature } = req.body || {};
+  const payment = typeof orderId === 'string' ? await getPayment(orderId) : null;
+  if (!payment || payment.userId !== req.user.id) throw new AppError(404, 'NOT_FOUND', 'Payment not found.');
+  if (typeof paymentId !== 'string' || !verifyCheckoutSignature(orderId, paymentId, signature)) {
+    throw new AppError(400, 'PAYMENT_INVALID', 'We could not confirm this payment. If money was taken, it will be matched automatically, or contact us.');
+  }
+  await completePayment(orderId, paymentId); // does nothing if the webhook already did it
+  res.json({ user: accountSummary(await getUserById(req.user.id)) });
+}));
+
+// Razorpay tells us directly too, in case the person closed the page right after paying
+app.post('/api/billing/webhook', needBilling, async (req, res) => {
+  try {
+    if (!verifyWebhookSignature(req.rawBody, req.headers['x-razorpay-signature'])) {
+      return res.status(400).json({ error: 'Bad signature.', code: 'BAD_REQUEST' });
+    }
+    const event = req.body?.event;
+    if (event === 'payment.captured' || event === 'order.paid') {
+      const payment = req.body?.payload?.payment?.entity;
+      if (payment?.order_id && payment?.id) await completePayment(payment.order_id, payment.id);
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Webhook error:', error.message);
+    res.status(500).json({ error: 'Webhook failed.', code: 'SERVER_ERROR' }); // Razorpay retries
+  }
+});
+
+// Admin tools (only emails in ADMIN_EMAILS)
+app.get('/api/admin/stats', needAccounts, requireAdmin, safe(async (req, res) => {
+  res.json({ ...(await adminStats()), usageToday: usage.summary() });
+}));
+app.post('/api/admin/grant', needAccounts, requireAdmin, safe(async (req, res) => {
+  const count = Math.trunc(Number(req.body?.searches));
+  if (!req.body?.email || !Number.isFinite(count) || Math.abs(count) > 1000) {
+    throw badRequest('Send an email and a number of searches.');
+  }
+  const user = await grantBonusCredits(req.body.email, count);
+  if (!user) throw new AppError(404, 'NOT_FOUND', 'That person has not signed in yet.');
+  res.json({ user: accountSummary(user) });
+}));
+
+// Remembered briefly: "the same search again is free" and the daily fair-use count
+const REPEAT_FREE_MS = 15 * 60 * 1000;
+const recentSearches = new Map(); // person + search -> time
+const dailyCount = new Map(); // person -> { day, n }
+const today = () => new Date().toISOString().slice(0, 10);
+setInterval(() => {
+  const cutoff = Date.now() - REPEAT_FREE_MS;
+  for (const [key, time] of recentSearches) if (time < cutoff) recentSearches.delete(key);
+  for (const [key, v] of dailyCount) if (v.day !== today()) dailyCount.delete(key);
+}, 5 * 60 * 1000).unref();
 
 // ── Routes ───────────────────────────────────────────────────────────────
 
@@ -104,8 +257,35 @@ app.get('/api/reverse_geocode', reverseGeocodeLimiter, async (req, res) => {
 
 // The main search: places that are about the same trip for everyone
 app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async (req, res) => {
+  let charged = null; // where the credit came from, so it can be given back if the search fails
+  const userId = req.user?.id;
+  let searchKey = '';
   try {
     const q = parseSearchBody(req.body);
+
+    if (accountsOn) {
+      if (!req.user) return requireUser(req, res);
+      searchKey = userId + ':' + crypto.createHash('sha1').update(JSON.stringify(q)).digest('hex');
+      const repeat = Date.now() - (recentSearches.get(searchKey) || 0) < REPEAT_FREE_MS;
+      if (!repeat) {
+        const day = today();
+        const used = dailyCount.get(userId);
+        if (used?.day === day && used.n >= config.fairUsePerDay) {
+          throw new AppError(429, 'RATE_LIMITED', 'You have reached the daily fair-use limit. Please try again tomorrow.');
+        }
+        const credit = await consumeCredit(userId, config.freeSearches);
+        if (!credit.ok) {
+          return res.status(402).json({
+            error: config.freeSearches
+              ? 'You have used your ' + config.freeSearches + ' free searches. Choose a plan to keep searching.'
+              : 'Choose a plan to start searching.',
+            code: 'PAYMENT_REQUIRED',
+          });
+        }
+        charged = credit.source;
+        dailyCount.set(userId, { day, n: (used?.day === day ? used.n : 0) + 1 });
+      }
+    }
     usage.search();
 
     // 1. Where is everyone?
@@ -181,20 +361,31 @@ app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async
       throw new AppError(404, 'NO_RESULTS',
         'No suitable places found with travel details. Try adjusting the search radius or criteria.');
     }
+    if (accountsOn) {
+      recentSearches.set(searchKey, Date.now());
+      const summary = accountSummary(await getUserById(userId));
+      res.set({ 'X-Credits-Left': String(summary.searchesLeft), 'X-Plan': summary.plan || 'free' });
+    }
     res.json(results);
   } catch (error) {
+    if (charged) {
+      // nothing useful came back, so the person is not charged
+      await refundCredit(userId, charged).catch((e) => console.error('Refund failed:', e.message));
+      const d = dailyCount.get(userId);
+      if (d && d.n > 0) d.n -= 1;
+    }
     const { status, body } = toResponse(error);
     res.status(status).json(body);
   }
 });
 
 // Reviews, photos, phone, website and opening hours for one place
-app.get('/api/place_details', detailsLimiter, async (req, res) => {
+app.get('/api/place_details', detailsLimiter, (req, res, next) => (accountsOn ? requireUser(req, res, next) : next()), async (req, res) => {
   try {
     const placeId = parsePlaceId(req.query.place_id);
     const details = await getPlaceDetails(placeId);
     if (!details) throw new AppError(404, 'NOT_FOUND', 'Details for this place are not available.');
-    res.set('Cache-Control', 'public, max-age=300');
+    res.set('Cache-Control', accountsOn ? 'private, max-age=300' : 'public, max-age=300');
     res.json(details);
   } catch (error) {
     const { status, body } = toResponse(error);
@@ -230,6 +421,7 @@ app.post('/api/generate_invitation', invitationLimiter, async (req, res) => {
 // Private usage report: how many Google calls were made today and what they roughly cost.
 // Switched off unless ADMIN_TOKEN is set. Call it with the header  x-admin-token: <token>
 app.get('/api/usage', (req, res) => {
+  if (isAdmin(req.user)) return res.json(usage.summary());
   const token = process.env.ADMIN_TOKEN;
   if (!token) return res.status(404).json({ error: 'Not found.', code: 'NOT_FOUND' });
   const given = Buffer.from(String(req.headers['x-admin-token'] || ''));
