@@ -36,7 +36,7 @@ const PRIVACY = [
         'Locations and search choices: the addresses or areas you type, the type of place, how you are travelling and the meeting time. They are sent to our server and passed to Google Maps services to find coordinates, nearby places, photos and travel times. We use them only to answer your search.',
         'Your current location: only if you press "Use my location" and allow it in your browser. Your coordinates are turned into an address and are not kept.',
         'Shared links: the address of a results page contains your search (the locations, place type and so on). Anyone you send the link to can see those details, so share links only with people you trust.',
-        'Saved on your device: the top rated places from your last search (name, rating, address and photo reference, never the addresses you typed), kept for 7 days and cleared when you sign out, your light or dark choice, the width of the results panel and the fact that you have seen our cookie notice. This stays in your browser and is never sent to us.',
+        'Saved on your device: the top rated places from your last search (name, rating, address and photo reference, never the addresses you typed), kept for 7 days, the places you save with the heart button, both cleared when you sign out, your light or dark choice, the width of the results panel and the fact that you have seen our cookie notice. This stays in your browser and is never sent to us.',
       ] },
       'We do not keep a history of the places you search for. We only keep your account, your credit counts and your payment records. Our hosting provider may keep ordinary technical logs (for example the time of a request and the page address) for a limited period for security and reliability.',
     ],

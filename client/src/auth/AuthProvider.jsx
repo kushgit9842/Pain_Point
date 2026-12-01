@@ -4,6 +4,8 @@ import React, {
 import { apiFetch, getToken, setToken, onTokenChange } from './session';
 import { track } from '../utils/analytics';
 import { clearTopPicks } from '../utils/topPicks';
+import { clearSavedPlaces } from '../utils/savedPlaces';
+import SlowNotice from '../components/SlowNotice';
 import SignInModal from './SignInModal';
 import PaywallModal from './PaywallModal';
 
@@ -99,6 +101,7 @@ export default function AuthProvider({ children }) {
   const signOut = useCallback(() => {
     setToken(null);
     clearTopPicks(); // saved picks belong to the person who searched
+    clearSavedPlaces();
     track('sign_out');
   }, []);
 
@@ -133,6 +136,7 @@ export default function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
+      <SlowNotice active={!ready} after={4000} />
       {signInOpen && (
         <SignInModal
           config={config}

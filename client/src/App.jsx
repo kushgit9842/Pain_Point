@@ -26,6 +26,7 @@ import { track } from "./utils/analytics";
 import { useAuth } from "./auth/AuthProvider";
 import { apiFetch } from "./auth/session";
 import { saveTopPicks } from "./utils/topPicks";
+import SlowNotice from "./components/SlowNotice";
 import { VENUE_TYPES, CUSTOM_TYPE } from "./constants/searchOptions";
 import { PERSON_COLORS } from "./constants/people";
 import {
@@ -1198,6 +1199,7 @@ const App = (props) => {
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-slate-50">
+      <SlowNotice active={loading} after={8000} />
       {/* FULL MAP PANEL */}
       <div
         className="relative w-full h-full shadow-inner"

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useVenueData } from "./useVenueData";
 import { track } from "../../utils/analytics";
+import { useSavedPlaces, toggleSavedPlace } from "../../utils/savedPlaces";
 import "./VenueCard.css";
 
 /* ─── SVG Icons ─────────────────────────────────────────── */
@@ -77,6 +78,15 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
 
   const { placeData, photoUris, isLoading, openStatus, totalPhotoCount } =
     useVenueData(placeId, locationInfo, near);
+
+  const savedList = useSavedPlaces();
+  const saved = savedList.some((p) => p.place_id === placeId);
+  const handleSave = (e) => {
+    e.stopPropagation();
+    const nowSaved = toggleSavedPlace({ ...locationInfo, place_id: placeId });
+    track(nowSaved ? "place_saved" : "place_unsaved");
+    showToast(nowSaved ? "Saved. Find it on the home page." : "Removed from saved places");
+  };
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState(null); // { message, type }
@@ -237,6 +247,17 @@ const VenueCard = ({ placeId, locationInfo, onClick, setIsDetailedView }) => {
             )}
           </div>
         </div>
+
+        <button
+          type="button"
+          className={`venue-card__heart ${saved ? "venue-card__heart--on" : ""}`}
+          onClick={handleSave}
+          aria-label={saved ? "Remove from saved places" : "Save this place"}
+          aria-pressed={saved}
+          title={saved ? "Saved" : "Save"}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
+        </button>
 
         {/* ── 3-dot menu ── */}
         <div className="venue-card__menu-wrapper" ref={menuRef}>
