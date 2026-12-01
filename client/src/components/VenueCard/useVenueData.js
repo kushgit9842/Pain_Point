@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+import { apiFetch, API_BASE_URL } from "../../auth/session";
 
 // Photos go through our server so the Google key stays private and photos are cached.
 export const photoUrl = (reference, maxWidth) =>
@@ -15,7 +14,7 @@ function loadDetails(placeId) {
   if (!inflight.has(placeId)) {
     inflight.set(
       placeId,
-      fetch(`${API_BASE_URL}/api/place_details?place_id=${encodeURIComponent(placeId)}`)
+      apiFetch(`/api/place_details?place_id=${encodeURIComponent(placeId)}`)
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null)
         .then((details) => {

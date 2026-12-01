@@ -23,6 +23,8 @@ import useMediaQuery from "./hooks/useMediaQuery";
 import useDocumentTitle from "./hooks/useDocumentTitle";
 import { searchErrorMessage, networkErrorMessage } from "./utils/apiErrors";
 import { track } from "./utils/analytics";
+import { useAuth } from "./auth/AuthProvider";
+import { apiFetch } from "./auth/session";
 import { VENUE_TYPES, CUSTOM_TYPE } from "./constants/searchOptions";
 import { PERSON_COLORS } from "./constants/people";
 import {
@@ -36,6 +38,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 const App = (props) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const auth = useAuth();
 
   // ALL HOOKS AT THE TOP - NEVER AFTER CONDITIONAL RETURNS
   // State variables for input locations, search results, loading status, and errors
@@ -911,6 +914,14 @@ const App = (props) => {
   const handleSearch = async (e) => {
     e.preventDefault();
 
+    // With accounts switched on, searching needs a Google sign-in (and credits).
+    // If they close the sign-in window, nothing is searched and nothing is charged.
+    if (!(await auth.requireSignIn("search"))) {
+      setLoading(false);
+      setError("Sign in with Google to see results for this search.");
+      return;
+    }
+
     const loc1Val = location1InputRef.current?.value || location1;
     const loc2Val = location2InputRef.current?.value || location2;
 
@@ -960,6 +971,7 @@ const App = (props) => {
       }
     }
 
+    let retryAfterPurchase = null;
     try {
       // Build the request payload conditionally based on searchMode
       const requestPayload = {
@@ -980,16 +992,10 @@ const App = (props) => {
         requestPayload.searchRadius = searchRadius;
       }
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/find_midway_restaurant`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestPayload),
-        }
-      );
+      const response = await apiFetch("/api/find_midway_restaurant", {
+        method: "POST",
+        body: JSON.stringify(requestPayload),
+      });
 
       let data = null;
       try {
@@ -1001,12 +1007,22 @@ const App = (props) => {
       if (response.ok && Array.isArray(data)) {
         track("search_results", { type: placeType, count: data.length, people: 2 + extraLocations.length, mode: searchMode, travel: travelMode });
         setMidwayRestaurants(data);
+        auth.refresh(); // the credit counter in the corner
         setIsSidebarOpen(true); // Automatically open sidebar when results are loaded
         // setShowFilters(false);
       } else if (data?.code === "NO_RESULTS") {
         track("search_no_results", { type: placeType, people: 2 + extraLocations.length });
         setMidwayRestaurants([]); // nothing matched, so do not keep the old pins
         setNoResults(true);
+      } else if (data?.code === "PAYMENT_REQUIRED") {
+        // out of free searches: show the plans, and search again if they buy one
+        track("search_blocked", { reason: "no_credits" });
+        setError(searchErrorMessage(response.status, data));
+        retryAfterPurchase = auth.openPaywall("out_of_credits");
+        auth.refresh();
+      } else if (data?.code === "AUTH_REQUIRED") {
+        // the sign-in ran out: ask again, then retry
+        retryAfterPurchase = auth.requireSignIn("search");
       } else {
         track("search_error", { code: data?.code || `status_${response.status}` });
         setError(searchErrorMessage(response.status, data));
@@ -1018,6 +1034,11 @@ const App = (props) => {
       setError(networkErrorMessage());
     } finally {
       setLoading(false);
+    }
+
+    if (retryAfterPurchase && (await retryAfterPurchase)) {
+      setError("");
+      handleSearch({ preventDefault: () => {} });
     }
   };
 

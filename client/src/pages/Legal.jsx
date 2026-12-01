@@ -15,7 +15,18 @@ const PRIVACY = [
   {
     heading: 'The short version',
     blocks: [
-      'Midway helps people find a fair place to meet. You do not need an account. We do not sell your information, and we do not show ads or use advertising or tracking cookies.',
+      'Midway helps people find a fair place to meet. To search you sign in with your Google account, and paid plans are paid through Razorpay. We do not sell your information, and we do not show ads or use advertising or tracking cookies.',
+    ],
+  },
+  {
+    heading: 'Your account and payments',
+    blocks: [
+      { list: [
+        'Sign-in: when you sign in with Google we receive your name, email address and profile picture from Google. We do not see your Google password. We keep them, together with how many searches you have used and left and which plan you have, so that your account and credits work.',
+        'Payments: plans are paid through Razorpay. Razorpay collects your card, UPI or bank details directly and we never see or store them. We keep a record of each payment (the plan, the amount, the date and Razorpay payment reference) for our accounts and to answer billing questions.',
+        'Keeping your account: we keep this information while your account exists. To have your account and its data deleted, contact us (see Contact below). We may need to keep payment records for as long as the law requires.',
+        'Sign-in is kept in your browser (a small token) so that you stay signed in. We do not use it for advertising.',
+      ] },
     ],
   },
   {
@@ -27,7 +38,7 @@ const PRIVACY = [
         'Shared links: the address of a results page contains your search (the locations, place type and so on). Anyone you send the link to can see those details, so share links only with people you trust.',
         'Saved on your device: your light or dark choice, the width of the results panel and the fact that you have seen our cookie notice. This stays in your browser and is never sent to us.',
       ] },
-      'Our server answers each request and does not store searches in a database. Our hosting provider may keep ordinary technical logs (for example the time of a request and the page address) for a limited period for security and reliability.',
+      'We do not keep a history of the places you search for. We only keep your account, your credit counts and your payment records. Our hosting provider may keep ordinary technical logs (for example the time of a request and the page address) for a limited period for security and reliability.',
     ],
   },
   {
@@ -37,7 +48,9 @@ const PRIVACY = [
         'Google Maps Platform provides maps, address search, place details, photos, reviews and travel times. Google receives the information needed to do this, and its own privacy policy applies.',
         'Google Fonts delivers the fonts used on the site. Google can see your IP address when your browser loads them.',
         'Google Gemini may be used to draft short pieces of text, such as an invitation message. Only the place name, its address and the travel times are sent.',
-        'Vercel hosts the website and our server.',
+        'Google Sign-In confirms who you are when you sign in.',
+        'Razorpay processes payments for paid plans.',
+        'Vercel hosts the website, and our server and database are run by hosting providers that keep them secure.',
         ...(analyticsEnabled ? ['Umami provides our anonymous visit and action counts.'] : []),
       ] },
       'These companies handle information under their own terms and privacy policies.',
@@ -98,7 +111,21 @@ const TERMS = [
   {
     heading: 'Using Midway',
     blocks: [
-      'Midway is a free tool that suggests places to meet. By using it you agree to these terms. If you do not agree, please do not use the site.',
+      'Midway is a tool that suggests places to meet. By using it you agree to these terms. If you do not agree, please do not use the site.',
+    ],
+  },
+  {
+    heading: 'Accounts, free searches and plans',
+    blocks: [
+      { list: [
+        'You sign in with a Google account. Each Google account gets a small number of free searches, once. Making extra accounts to get more free searches is not allowed.',
+        'After the free searches you can buy a Monthly or Yearly plan. A plan gives a set number of searches for a set number of days. The current prices, searches and days are shown on the Pricing page before you pay.',
+        'Plans are one-time payments in Indian rupees and do not renew automatically. When a plan ends, unused searches expire. If you buy again while a plan is running, the new time and searches are added.',
+        'One search is used each time you press Find or change a setting that runs the search again. Repeating the same search within 15 minutes, or a search that finds no places, does not use a search.',
+        'We may set a daily limit per account to prevent misuse, and we may suspend accounts that break these terms.',
+        'We may change prices and plans. A change never affects a plan you have already paid for.',
+        'Refunds are covered in our Refund Policy.',
+      ] },
     ],
   },
   {
@@ -209,6 +236,58 @@ export const PrivacyPolicy = () => (
     title="Privacy Policy"
     intro="This page explains what information Midway uses, why, and the choices you have."
     sections={PRIVACY}
+    otherLink={{ to: '/terms', label: 'Read the Terms of Service' }}
+  />
+);
+
+const REFUNDS = [
+  {
+    heading: 'Our promise',
+    blocks: [
+      'We want you to be happy with what you pay for. Plans are digital and are available as soon as payment is confirmed, so the rules below keep things fair for everyone.',
+    ],
+  },
+  {
+    heading: 'When you can get a refund',
+    blocks: [
+      { list: [
+        'You were charged but your plan did not start. Contact us and we will either activate it or refund you in full.',
+        'You were charged twice for the same plan.',
+        'You paid for a plan and have not used any of its searches. Ask within 7 days of paying and we will refund it.',
+        'A problem on our side stopped the service from working for you for a long time.',
+      ] },
+    ],
+  },
+  {
+    heading: 'When we cannot refund',
+    blocks: [
+      { list: [
+        'You have already used searches from the plan (we may refund the part that is unused at our discretion).',
+        'Your plan has ended and the searches expired.',
+        'The account was suspended for breaking the Terms.',
+      ] },
+    ],
+  },
+  {
+    heading: 'Searches that do not count',
+    blocks: [
+      'A search that fails or finds no places is not charged, so there is nothing to refund. Repeating the same search within 15 minutes is also free.',
+    ],
+  },
+  {
+    heading: 'How to ask and how long it takes',
+    blocks: [
+      'Email us from the address on your Midway account and include the date and amount of the payment. Approved refunds are sent back to the original payment method through Razorpay and usually reach you within 5 to 7 working days.',
+      'Plans do not renew automatically, so there is no subscription to cancel.',
+    ],
+  },
+];
+
+export const RefundPolicy = () => (
+  <LegalPage
+    title="Refund Policy"
+    intro="This page explains when we refund payments for Midway plans."
+    sections={REFUNDS}
     otherLink={{ to: '/terms', label: 'Read the Terms of Service' }}
   />
 );

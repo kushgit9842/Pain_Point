@@ -2,6 +2,7 @@ import React from 'react'
 import { Sun, Moon, ArrowLeft, SlidersHorizontal, ChevronRight, Share2 } from 'lucide-react'
 import { VENUE_TYPES } from '../constants/searchOptions'
 import { PERSON_COLORS } from '../constants/people'
+import AccountMenu from '../auth/AccountMenu'
 
 const shortName = (value) => (value || '').split(',')[0].trim();
 
@@ -65,6 +66,7 @@ const SidebarHeader = ({
           </h2>
           <button type="button" onClick={onToggle} aria-label="New search" title="New search" style={iconBtn}><ArrowLeft size={18} /></button>
           {onShare && <button type="button" onClick={onShare} aria-label="Share these results" title="Share" style={iconBtn}><Share2 size={17} /></button>}
+          <AccountMenu />
           <button type="button" onClick={onToggleDark} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} style={iconBtn}>
             {isDark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
@@ -130,6 +132,7 @@ const SidebarHeader = ({
             <Share2 size={14} /> Share
           </button>
         )}
+        <AccountMenu />
         <button
           type="button"
           onClick={onToggleDark}

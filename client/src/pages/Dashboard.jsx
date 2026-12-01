@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
+import AccountMenu from '../auth/AccountMenu';
 import {
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight, Search,
   Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon, LocateFixed, Loader2, Plus
@@ -109,6 +111,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { config: authConfig } = useAuth();
   const location = useLocation();
 
   const stateLoc1 = location.state?.loc1 || new URLSearchParams(location.search).get('loc1') || '';
@@ -397,6 +400,8 @@ const Dashboard = () => {
         <div className="dash-nav2-right">
           <a href="#how" className="dash-nav-link" onClick={scrollTo('how')}>How it works</a>
           <a href="#picks" className="dash-nav-link" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
+          {authConfig.authEnabled && <a href="/pricing" className="dash-nav-link" onClick={(e) => { e.preventDefault(); navigate('/pricing'); }}>Pricing</a>}
+          <AccountMenu />
           <button
             onClick={toggleTheme}
             className="dash-theme-btn"
@@ -750,6 +755,7 @@ const Dashboard = () => {
           <a href="#picks" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
           <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>Privacy Policy</a>
           <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }}>Terms of Service</a>
+          {authConfig.billingEnabled && <a href="/refunds" onClick={(e) => { e.preventDefault(); navigate('/refunds'); }}>Refunds</a>}
           {SITE.contactEmail && <a href={`mailto:${SITE.contactEmail}?subject=Midway%20feedback`}>Send feedback</a>}
         </div>
       </footer>
