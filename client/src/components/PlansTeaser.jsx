@@ -36,7 +36,7 @@ export default function PlansTeaser({ onStart }) {
               {best && plan.savePercent > 0 && <span className="pt-badge">Save {plan.savePercent}%</span>}
               <h3>{plan.name}</h3>
               <p className="pt-price">{rupees(plan.priceRupees)}<span> / {best ? 'year' : 'month'}</span></p>
-              <p className="pt-note">{plan.searches} searches · about {rupees(plan.rupeesPerSearch)} each</p>
+              <p className="pt-note">{plan.searches} searches</p>
               <ul>
                 <li><Check size={14} /> Valid for {plan.days} days</li>
                 <li><Check size={14} /> Everything in Free</li>

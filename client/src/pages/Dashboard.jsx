@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import AccountMenu from '../auth/AccountMenu';
+import Logo from '../components/Logo';
 import TopPicks from '../components/TopPicks';
 import SavedPlaces from '../components/SavedPlaces';
 import PlansTeaser from '../components/PlansTeaser';
@@ -358,7 +359,7 @@ const Dashboard = () => {
     <div className="dashboard-page">
       {/* ─── Navbar ─── */}
       <nav className="dash-nav2">
-        <a href="/dashboard" className="dash-logo">Midway</a>
+        <a href="/dashboard" className="dash-logo" aria-label="Midway home"><Logo size={30} /></a>
         <div className="dash-nav2-right">
           <a href="#how" className="dash-nav-link" onClick={scrollTo('how')}>How it works</a>
           {authConfig.authEnabled && <a href="/pricing" className="dash-nav-link" onClick={(e) => { e.preventDefault(); navigate('/pricing'); }}>Pricing</a>}
@@ -379,7 +380,7 @@ const Dashboard = () => {
         <h1>Find the fairest place to <span>meet up</span>.</h1>
         <p>Enter where everyone is starting. We suggest places that are about the same trip for each of you.</p>
         {authConfig.authEnabled && !user && authConfig.freeSearches > 0 && (
-          <div className="dash-free-note">{authConfig.freeSearches} free searches when you sign in with Google. No card needed.</div>
+          <div className="dash-free-note">{authConfig.freeSearches} free searches when you sign in with Google</div>
         )}
 
         <div className="dash-plan">
@@ -631,7 +632,7 @@ const Dashboard = () => {
       {/* ─── Footer ─── */}
       <footer className="dash-footer">
         <div className="dash-footer-left">
-          <div className="dash-footer-logo">Midway</div>
+          <div className="dash-footer-logo"><Logo size={24} /></div>
           <div className="dash-footer-copy">&copy; {new Date().getFullYear()} Midway Place Finder</div>
         </div>
         <div className="dash-footer-links">

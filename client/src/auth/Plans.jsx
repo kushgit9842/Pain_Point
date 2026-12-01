@@ -49,7 +49,7 @@ export default function Plans({ config, user, onBought, onNeedSignIn }) {
                 {rupees(plan.priceRupees)}
                 <span> / {best ? 'year' : 'month'}</span>
               </p>
-              <p className="mm-plan-sub">{plan.searches} searches · about {rupees(plan.rupeesPerSearch)} each</p>
+              <p className="mm-plan-sub">{plan.searches} searches</p>
               <ul className="mm-plan-list">
                 <li><Check size={14} /> Valid for {plan.days} days</li>
                 {WHAT_YOU_GET.map((t) => <li key={t}><Check size={14} /> {t}</li>)}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Sun, Moon } from 'lucide-react';
+import Logo from '../components/Logo';
 import useTheme from '../hooks/useTheme';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { SITE } from '../constants/site';
@@ -186,7 +187,7 @@ const LegalPage = ({ title, intro, sections, otherLink }) => {
   return (
     <div className="legal-page">
       <header className="legal-bar">
-        <Link to="/dashboard" className="legal-logo">{SITE.name}</Link>
+        <Link to="/dashboard" className="legal-logo" aria-label="Midway home"><Logo size={28} /></Link>
         <div className="legal-bar-right">
           <Link to="/dashboard" className="legal-back"><ArrowLeft size={16} /> Back to Midway</Link>
           <button
