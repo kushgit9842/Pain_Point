@@ -220,6 +220,7 @@ app.post('/api/admin/grant', needAccounts, requireAdmin, safe(async (req, res) =
 // Remembered briefly: "the same search again is free" and the daily fair-use count
 const REPEAT_FREE_MS = 15 * 60 * 1000;
 const recentSearches = new Map(); // person + search -> time
+const searchesRunning = new Map(); // person + search -> promise, while that search is still running
 const dailyCount = new Map(); // person -> { day, n }
 const today = () => new Date().toISOString().slice(0, 10);
 setInterval(() => {
@@ -260,12 +261,16 @@ app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async
   let charged = null; // where the credit came from, so it can be given back if the search fails
   const userId = req.user?.id;
   let searchKey = '';
+  let releaseSearch = null;
   try {
     const q = parseSearchBody(req.body);
 
     if (accountsOn) {
       if (!req.user) return requireUser(req, res);
       searchKey = userId + ':' + crypto.createHash('sha1').update(JSON.stringify(q)).digest('hex');
+      // The page can ask for the same search twice at once. The second waits for the first, then counts as a repeat.
+      const running = searchesRunning.get(searchKey);
+      if (running) await running;
       const repeat = Date.now() - (recentSearches.get(searchKey) || 0) < REPEAT_FREE_MS;
       if (!repeat) {
         const day = today();
@@ -283,6 +288,9 @@ app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async
           });
         }
         charged = credit.source;
+        let finish;
+        searchesRunning.set(searchKey, new Promise((resolve) => { finish = resolve; }));
+        releaseSearch = () => { searchesRunning.delete(searchKey); finish(); };
         dailyCount.set(userId, { day, n: (used?.day === day ? used.n : 0) + 1 });
       }
     }
@@ -376,6 +384,8 @@ app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async
     }
     const { status, body } = toResponse(error);
     res.status(status).json(body);
+  } finally {
+    releaseSearch?.();
   }
 });
 
