@@ -1,0 +1,23 @@
+.tp { max-width: 1100px; margin: 0 auto; padding: 56px 20px; color: var(--text); }
+.tp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tp-head h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.tp-clear { background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.tp-clear:hover { color: var(--text); }
+.tp-sub { margin: 8px 0 24px; color: var(--text-muted); font-size: 14px; }
+.tp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.tp-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; }
+.tp-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.tp-photo { height: 140px; background: var(--surface-alt); display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+.tp-photo img { width: 100%; height: 100%; object-fit: cover; }
+.tp-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
+.tp-body strong { font-size: 15px; }
+.tp-rating { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #d97706; }
+.tp-rating em { color: var(--text-muted); font-style: normal; font-weight: 400; }
+.tp-addr { font-size: 12px; color: var(--text-muted); }
+.tp-idea { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; color: var(--text); font: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
+.tp-idea:hover { border-color: var(--brand); transform: translateY(-2px); }
+.tp-idea svg { color: var(--brand); }
+.tp-idea strong { font-size: 15px; }
+.tp-idea span { font-size: 13px; color: var(--text-muted); line-height: 1.4; }
+@media (max-width: 800px) { .tp-grid { grid-template-columns: repeat(2, 1fr); } .tp-head h2 { font-size: 20px; } }
+@media (max-width: 480px) { .tp { padding: 40px 16px; } .tp-photo { height: 110px; } }

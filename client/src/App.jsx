@@ -25,6 +25,7 @@ import { searchErrorMessage, networkErrorMessage } from "./utils/apiErrors";
 import { track } from "./utils/analytics";
 import { useAuth } from "./auth/AuthProvider";
 import { apiFetch } from "./auth/session";
+import { saveTopPicks } from "./utils/topPicks";
 import { VENUE_TYPES, CUSTOM_TYPE } from "./constants/searchOptions";
 import { PERSON_COLORS } from "./constants/people";
 import {
@@ -1007,6 +1008,7 @@ const App = (props) => {
       if (response.ok && Array.isArray(data)) {
         track("search_results", { type: placeType, count: data.length, people: 2 + extraLocations.length, mode: searchMode, travel: travelMode });
         setMidwayRestaurants(data);
+        saveTopPicks({ placeType, query: placeType === "custom" ? searchQuery : "", venues: data });
         auth.refresh(); // the credit counter in the corner
         setIsSidebarOpen(true); // Automatically open sidebar when results are loaded
         // setShowFilters(false);

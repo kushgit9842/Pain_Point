@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import AccountMenu from '../auth/AccountMenu';
+import TopPicks from '../components/TopPicks';
 import {
   ArrowRightLeft, CalendarDays, ChevronDown, ArrowRight, Search,
   Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon, LocateFixed, Loader2, Plus
@@ -387,6 +388,13 @@ const Dashboard = () => {
     { icon: Clock, title: 'Pick a fair spot', desc: 'We list places around the middle, with the travel time for each person.' },
   ];
 
+  // An idea card chooses the place type and takes the person back up to the form
+  const chooseIdea = (type) => {
+    track('idea_chosen', { type });
+    setPlaceType(type);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const scrollTo = (id) => (e) => {
     e.preventDefault();
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -399,7 +407,6 @@ const Dashboard = () => {
         <a href="/dashboard" className="dash-logo">Midway</a>
         <div className="dash-nav2-right">
           <a href="#how" className="dash-nav-link" onClick={scrollTo('how')}>How it works</a>
-          <a href="#picks" className="dash-nav-link" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
           {authConfig.authEnabled && <a href="/pricing" className="dash-nav-link" onClick={(e) => { e.preventDefault(); navigate('/pricing'); }}>Pricing</a>}
           <AccountMenu />
           <button
@@ -663,65 +670,13 @@ const Dashboard = () => {
         </div>
       </section>
 
-      {/* ─── Editor's Picks ─── */}
-      <section className="dash-picks" id="picks">
-        <div className="dash-picks-header">
-          <h2>Editor&apos;s Picks</h2>
-          <a href="/editors-recommendation">View all locations <ArrowRight size={16} /></a>
-        </div>
-        <div className="dash-picks-underline" />
-        <p className="dash-picks-sub">Hand-picked places in Bengaluru that are great for meeting up. More cities are coming soon.</p>
-
-        {/* Top Row — 2 large cards */}
-        <div className="dash-cards-top">
-          <div className="dash-card dash-card-large" onClick={() => navigate('/editors-recommendation#lupa-bengaluru')}>
-            <img src="/images/real/lupa.jpg" alt="Lupa Bengaluru" />
-            <div className="dash-card-overlay">
-              <div className="dash-card-badge top-rated">Top Rated</div>
-              <div className="dash-card-rating">★ 4.9 (120 reviews)</div>
-              <div className="dash-card-title">Lupa Bengaluru</div>
-              <div className="dash-card-desc">Modern European from risottos to bone marrow. A sprawling space with a welcoming courtyard in Tuscany style.</div>
-            </div>
-          </div>
-          <div className="dash-card dash-card-large" onClick={() => navigate('/editors-recommendation#13th-floor-bar')}>
-            <img src="/images/real/13th_floor.jpg" alt="13th Floor Bar" />
-            <div className="dash-card-overlay">
-              <div className="dash-card-title">13th Floor Bar</div>
-              <div className="dash-card-desc">Iconic rooftop bar promising great ambience and the best views of the Bengaluru skyline.</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Row — 3 small cards */}
-        <div className="dash-cards-bottom">
-          <div className="dash-card dash-card-small" onClick={() => navigate('/editors-recommendation#suzy-q')}>
-            <img src="/images/real/suzy_q.jpg" alt="Suzy Q" />
-            <div className="dash-card-overlay">
-              <div className="dash-card-title">Suzy Q</div>
-              <div className="dash-card-desc" style={{ fontSize: 11 }}>CUNNINGHAM ROAD · GLOBAL FOOD</div>
-            </div>
-          </div>
-          <div className="dash-card dash-card-small" onClick={() => navigate('/editors-recommendation#the-polo-club')}>
-            <img src="/images/real/polo_club.jpg" alt="The Polo Club" />
-            <div className="dash-card-overlay">
-              <div className="dash-card-title">The Polo Club</div>
-              <div className="dash-card-desc" style={{ fontSize: 11 }}>THE OBEROI · GARDEN</div>
-            </div>
-          </div>
-          <div className="dash-card dash-card-small" onClick={() => navigate('/editors-recommendation#spice-terrace')}>
-            <img src="/images/real/spice_terrace.jpg" alt="Spice Terrace" />
-            <div className="dash-card-overlay">
-              <div className="dash-card-title">Spice Terrace</div>
-              <div className="dash-card-desc" style={{ fontSize: 11 }}>JW MARRIOTT · POOLSIDE</div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ─── Top rated from your last search, or ideas ─── */}
+      <TopPicks onChoose={chooseIdea} />
 
       {/* ─── How It Works ─── */}
       <section className="dash-how2" id="how">
         <h2>How it works</h2>
-        <p className="dash-how2-sub">Three quick steps. No sign-up needed.</p>
+        <p className="dash-how2-sub">{authConfig.authEnabled ? `Three quick steps. Sign in with Google and get ${authConfig.freeSearches} free searches.` : 'Three quick steps.'}</p>
         <div className="dash-how2-grid">
           {steps.map((st, i) => (
             <div className="dash-how2-card" key={i}>
@@ -731,16 +686,6 @@ const Dashboard = () => {
               <p>{st.desc}</p>
             </div>
           ))}
-        </div>
-        <div className="dash-fair">
-          <div className="dash-fair-col bad">
-            <div className="dash-fair-tag">Not fair</div>
-            <p>The exact middle of the map can mean one person travels much longer than the others.</p>
-          </div>
-          <div className="dash-fair-col good">
-            <div className="dash-fair-tag">Fair</div>
-            <p>We check the real travel time for everyone, and show places that work for each person.</p>
-          </div>
         </div>
       </section>
 
@@ -752,7 +697,6 @@ const Dashboard = () => {
         </div>
         <div className="dash-footer-links">
           <a href="#how" onClick={scrollTo('how')}>How it works</a>
-          <a href="#picks" onClick={scrollTo('picks')}>Editor&apos;s picks</a>
           <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>Privacy Policy</a>
           <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }}>Terms of Service</a>
           {authConfig.billingEnabled && <a href="/refunds" onClick={(e) => { e.preventDefault(); navigate('/refunds'); }}>Refunds</a>}

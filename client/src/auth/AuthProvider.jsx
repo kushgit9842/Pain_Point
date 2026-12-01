@@ -3,6 +3,7 @@ import React, {
 } from 'react';
 import { apiFetch, getToken, setToken, onTokenChange } from './session';
 import { track } from '../utils/analytics';
+import { clearTopPicks } from '../utils/topPicks';
 import SignInModal from './SignInModal';
 import PaywallModal from './PaywallModal';
 
@@ -97,6 +98,7 @@ export default function AuthProvider({ children }) {
 
   const signOut = useCallback(() => {
     setToken(null);
+    clearTopPicks(); // saved picks belong to the person who searched
     track('sign_out');
   }, []);
 
