@@ -22,6 +22,9 @@ export default function AuthProvider({ children }) {
   const [paywall, setPaywall] = useState(null); // { reason } while the plans modal is open
   const signInResolver = useRef(null);
   const paywallResolver = useRef(null);
+  // The promise of a window that is open right now, so a second request for it joins the first
+  const signInPending = useRef(null);
+  const paywallPending = useRef(null);
   const configPromise = useRef(null);
 
   // 1. Ask the server what is switched on. If it cannot be reached the site stays usable.
@@ -73,12 +76,14 @@ export default function AuthProvider({ children }) {
     setSignInOpen(null);
     signInResolver.current?.(data.user);
     signInResolver.current = null;
+    signInPending.current = null;
   }, []);
 
   const closeSignIn = useCallback(() => {
     setSignInOpen(null);
     signInResolver.current?.(null);
     signInResolver.current = null;
+    signInPending.current = null;
   }, []);
 
   // Make sure someone is signed in. Resolves with the account, or null if they closed the window.
@@ -90,12 +95,13 @@ export default function AuthProvider({ children }) {
       const current = await refresh();
       if (current) return current;
     }
-    return new Promise((resolve) => {
-      signInResolver.current?.(null);
+    if (signInPending.current) return signInPending.current; // already asking
+    signInPending.current = new Promise((resolve) => {
       signInResolver.current = resolve;
       setSignInOpen({ reason });
       track('sign_in_prompt', { reason });
     });
+    return signInPending.current;
   }, [refresh]);
 
   const signOut = useCallback(() => {
@@ -107,18 +113,20 @@ export default function AuthProvider({ children }) {
 
   // Show the plans. Resolves true if the person bought one, false if they closed it.
   const openPaywall = useCallback((reason = 'out_of_credits') => {
+    if (paywallPending.current) return paywallPending.current;
     track('paywall_shown', { reason });
-    return new Promise((resolve) => {
-      paywallResolver.current?.(false);
+    paywallPending.current = new Promise((resolve) => {
       paywallResolver.current = resolve;
       setPaywall({ reason });
     });
+    return paywallPending.current;
   }, []);
 
   const closePaywall = useCallback((bought = false) => {
     setPaywall(null);
     paywallResolver.current?.(bought);
     paywallResolver.current = null;
+    paywallPending.current = null;
   }, []);
 
   const value = useMemo(() => ({

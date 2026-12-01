@@ -2112,3 +2112,16 @@ body { width: 100%; }
   .dash-recent-chip { min-height: 40px; }
   .dash-recent-clear { min-height: 40px; }
 }
+
+/* ─── Phone navbar: logo on the left, sign-in and theme on the right, nothing wrapping ─── */
+@media (max-width: 640px) {
+  .dash-nav2 { padding: 10px 14px; gap: 10px; }
+  .dash-nav2 .dash-logo { font-size: 20px; line-height: 1; }
+  .dash-nav2 .dash-logo .mm-logo { gap: 8px; }
+  .dash-nav2 .dash-logo .mm-logo svg { width: 28px; height: 28px; }
+  .dash-nav2-right { gap: 8px; flex-shrink: 0; }
+  .dash-nav2 .dash-nav-link { display: none; }
+  .dash-nav2 .mm-btn, .dash-nav2 .mm-account-btn, .dash-nav2 .mm-credit-chip { white-space: nowrap; }
+  .dash-nav2 .mm-btn-small { padding: 7px 16px; font-size: 14px; }
+  .dash-theme-btn { width: 36px; height: 36px; flex-shrink: 0; }
+}

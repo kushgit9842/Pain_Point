@@ -135,3 +135,10 @@
   }
   .mm-notice-btn { min-height: 44px; }
 }
+
+/* Phones: a slim one-row cookie notice instead of a tall card */
+@media (max-width: 720px) {
+  .mm-notice { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; }
+  .mm-notice-text { font-size: 12.5px; line-height: 1.4; }
+  .mm-notice-btn { min-height: 40px; padding: 0 14px; }
+}

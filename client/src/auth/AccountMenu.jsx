@@ -4,7 +4,7 @@ import { useAuth } from './AuthProvider';
 
 // Sign-in button, or the person's picture and remaining searches with a small menu.
 // Renders nothing while accounts are switched off on the server.
-export default function AccountMenu() {
+export default function AccountMenu({ compact = false }) {
   const { config, user, requireSignIn, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -29,11 +29,11 @@ export default function AccountMenu() {
   const initial = (user.name || user.email || '?').trim()[0].toUpperCase();
   return (
     <div className="mm-account" ref={ref}>
-      <button type="button" className="mm-account-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Your account">
+      <button type="button" className="mm-account-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`Your account, ${user.searchesLeft} searches left`} title={`${user.searchesLeft} searches left`}>
         {user.picture
           ? <img src={user.picture} alt="" referrerPolicy="no-referrer" className="mm-avatar" />
           : <span className="mm-avatar mm-avatar-letter">{initial}</span>}
-        <span className="mm-credit-chip">{user.searchesLeft} left</span>
+        <span className="mm-credit-chip">{user.searchesLeft}{compact ? "" : " left"}</span>
       </button>
       {open && (
         <div className="mm-account-menu" role="menu">

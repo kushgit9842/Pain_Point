@@ -54,7 +54,7 @@ const SidebarHeader = ({
   if (compact) {
     const iconBtn = {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      width: 40, height: 40, padding: 0, borderRadius: '50%', flexShrink: 0,
+      width: 38, height: 38, padding: 0, borderRadius: '50%', flexShrink: 0,
       background: 'none', border: `1px solid ${border}`, cursor: 'pointer', color: text,
     };
     const names = [location1, location2, ...extraLocations];
@@ -66,7 +66,7 @@ const SidebarHeader = ({
           </h2>
           <button type="button" onClick={onToggle} aria-label="New search" title="New search" style={iconBtn}><ArrowLeft size={18} /></button>
           {onShare && <button type="button" onClick={onShare} aria-label="Share these results" title="Share" style={iconBtn}><Share2 size={17} /></button>}
-          <AccountMenu />
+          <AccountMenu compact />
           <button type="button" onClick={onToggleDark} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} style={iconBtn}>
             {isDark ? <Sun size={17} /> : <Moon size={17} />}
           </button>

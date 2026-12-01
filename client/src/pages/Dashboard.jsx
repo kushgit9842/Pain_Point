@@ -598,7 +598,7 @@ const Dashboard = () => {
             <p className="dash-summary">
               {bothFilled
                 ? <>Looking for <strong>{placeLabel}</strong> in the middle of <strong>{joinNames(placeNames)}</strong> by <strong>{selectedTravel?.label.toLowerCase()}</strong>.</>
-                : <>Add all locations to see {placeLabel} suggestions.</>}
+                : <>Add everyone's starting point to search.</>}
             </p>
             <button type="button" className="dash-find-btn" onClick={onFind}>
               <Search size={18} />
