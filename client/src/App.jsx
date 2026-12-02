@@ -2,12 +2,10 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
-import GooglePlaceCard from "./components/GooglePlacesCard";
+import { loadGoogleMaps } from "./utils/loadGoogleMaps";
 import VenueCard from "./components/VenueCard";
-import VenueDetailCard from "./components/VenueDetailCard";
 import Header from "./components/header";
 import LocationSelector from "./components/location-selector";
-import TrafficPrediction from "./components/TrafficPrediction";
 import ParticipantCard from "./components/ParticipantCard";
 import VenueTypeSelector from "./components/VenueTypeSelector";
 import SegmentedControl from "./components/SegmentedControl";
@@ -178,46 +176,22 @@ const App = (props) => {
   // Track initial mount to avoid triggering search on first render
   const isInitialMount = useRef(true);
 
-  // Check for library loading
+  // Load Google Maps once, when this page opens (the landing page does not load it).
+  // No GPS prompt here: the landing page only asks when someone taps "Use my current location".
   useEffect(() => {
-    const checkLibraries = async () => {
-      if (window.google && window.google.maps?.importLibrary) {
-        await window.google.maps.importLibrary("places");
+    let cancelled = false;
+    loadGoogleMaps(import.meta.env.VITE_GOOGLE_MAPS_API_KEY)
+      .then(async (google) => {
+        if (cancelled) return;
+        if (google?.maps?.importLibrary) await google.maps.importLibrary("places");
+        if (cancelled) return;
         setPlacesLoaded(true);
-      }
-      if (window.google && window.google.maps?.Map) {
         setMapsLoaded(true);
-      }
-    };
-
-    const interval = setInterval(checkLibraries, 200);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Get user location
-  useEffect(() => {
-    const getUserLocation = () => {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            setUserLocation({
-              lat: position.coords.latitude,
-              lng: position.coords.longitude,
-            });
-            setShowGeolocationPrompt(false);
-          },
-          (err) => {
-            console.warn(`ERROR(${err.code}): ${err.message}`);
-            setShowGeolocationPrompt(true);
-          },
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-        );
-      } else {
-        setShowGeolocationPrompt(true);
-      }
-    };
-
-    getUserLocation();
+      })
+      .catch(() => {
+        if (!cancelled) setError("The map could not load. Check your connection and refresh the page.");
+      });
+    return () => { cancelled = true; };
   }, []);
 
   // Initialize map when mapsLoaded is true
