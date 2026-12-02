@@ -499,6 +499,11 @@ const App = (props) => {
     });
 
     const infoWindow = new window.google.maps.InfoWindow();
+    // A phone or tablet with no mouse cannot hover, so it uses a two-step tap
+    const isTouchOnly = window.matchMedia("(hover: none)").matches;
+    const cardOwner = { current: null }; // the pin whose card is open
+    infoWindow.addListener("closeclick", () => { cardOwner.current = null; });
+    map.addListener("click", () => { infoWindow.close(); cardOwner.current = null; });
 
     midwayRestaurants.forEach((restaurant, index) => {
 
@@ -542,36 +547,49 @@ const App = (props) => {
             ${restaurant.rating ? `<div style="display: flex; align-items: center; gap: 4px;"><span style="color: #F59E0B; font-size: 12px;">★</span><span style="font-size: 12px; font-weight: 500; color: #374151;">${escapeHtml(restaurant.rating)}</span></div>` : ""}
           </div>
         `;
-        infoWindow.setContent(content);
+        const box = document.createElement("div");
+        box.innerHTML = content;
+        if (isTouchOnly) {
+          // A phone has no hover: the card carries its own button for the details
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "View details";
+          btn.style.cssText = "margin-top:8px;width:100%;padding:9px 12px;border:0;border-radius:999px;background:#1d4ed8;color:#fff;font:600 13px 'Inter',sans-serif;cursor:pointer;";
+          btn.addEventListener("click", openDetails);
+          box.appendChild(btn);
+        }
+        infoWindow.setContent(box);
       };
 
-      marker.addListener("mouseover", () => {
-        setInfoWindowContent();
-        infoWindow.open({
-          anchor: marker,
-          map,
-          shouldFocus: false,
-        });
-      });
-
-      marker.addListener("mouseout", () => {
-        infoWindow.close();
-      });
-
-      console.log("Restaurant Data:", restaurant);
-
-      marker.addListener("click", () => {
-        // Open the info window (name card) so mobile users can see it
-        setInfoWindowContent();
-        infoWindow.open({
-          anchor: marker,
-          map,
-          shouldFocus: false,
-        });
-        
-        // Also enter detailed view
+      const openDetails = () => {
         setDetailedPlaceId(restaurant.place_id);
         setIsDetailedView(true);
+      };
+
+      const showCard = () => {
+        setInfoWindowContent();
+        infoWindow.open({ anchor: marker, map, shouldFocus: false });
+      };
+
+      if (!isTouchOnly) {
+        marker.addListener("mouseover", showCard);
+        marker.addListener("mouseout", () => infoWindow.close());
+      }
+
+      marker.addListener("click", () => {
+        if (!isTouchOnly) {
+          // Computer: the hover card is already showing, a click opens the details
+          showCard();
+          openDetails();
+          return;
+        }
+        // Phone: first tap shows which place it is, a second tap on the same pin opens the details
+        if (cardOwner.current === marker) {
+          openDetails();
+        } else {
+          cardOwner.current = marker;
+          showCard();
+        }
       });
 
       newMarkers.push(marker);
