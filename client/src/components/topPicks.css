@@ -25,8 +25,10 @@
 /* Saved places */
 .tp-card-saved { position: relative; }
 .tp-link { display: flex; flex-direction: column; text-decoration: none; color: inherit; flex: 1; }
-.tp-unsave { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #e11d48; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
-.tp-unsave:hover { background: #fff; transform: scale(1.08); }
+.tp-unsave { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(15,23,42,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s, background .15s; }
+.tp-unsave svg { width: 17px; height: 17px; fill: #f43f5e; stroke: #f43f5e; }
+.tp-unsave:hover { background: rgba(15,23,42,.75); transform: scale(1.08); }
+.tp-unsave:active { transform: scale(.92); }
 
 /* Free-searches line under the hero text */
 .dash-free-note { display: inline-flex; align-items: center; gap: 8px; margin: 14px auto 0; padding: 7px 16px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 14px; font-weight: 600; }
