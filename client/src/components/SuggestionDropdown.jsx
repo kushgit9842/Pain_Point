@@ -31,8 +31,16 @@ const SuggestionItem = ({ s, onSelect, isHighlighted, onHover, isDark }) => {
   );
 };
 
-const SuggestionDropdown = ({ options, onSelect, highlightedIndex, setHighlightedIndex, isDark }) =>
-  options.length > 0 ? (
+const MESSAGES = {
+  loading: 'Searching…',
+  error: 'Suggestions are not available right now. You can still type the full address and search.',
+  ok: 'No matching places. You can still search with what you typed.',
+};
+
+const SuggestionDropdown = ({ options, status = 'ok', onSelect, highlightedIndex, setHighlightedIndex, isDark }) => {
+  const message = options.length === 0 ? MESSAGES[status] : null;
+  if (options.length === 0 && !message) return null;
+  return (
     <div
       style={{
         position: 'absolute',
@@ -47,7 +55,12 @@ const SuggestionDropdown = ({ options, onSelect, highlightedIndex, setHighlighte
         border: isDark ? '1px solid #1e293b' : 'none',
       }}
     >
-      <ul style={{ padding: '4px 0', margin: 0, listStyle: 'none' }}>
+      {message && (
+        <div role="status" style={{ padding: '14px 20px', fontSize: 14, lineHeight: 1.4, color: isDark ? '#94a3b8' : '#6b6b6b', textAlign: 'left' }}>
+          {message}
+        </div>
+      )}
+      <ul style={{ padding: options.length ? '4px 0' : 0, margin: 0, listStyle: 'none' }}>
         {options.map((s, i) => (
           <SuggestionItem
             key={i}
@@ -60,7 +73,8 @@ const SuggestionDropdown = ({ options, onSelect, highlightedIndex, setHighlighte
         ))}
       </ul>
     </div>
-  ) : null;
+  );
+};
 
 /* ── Custom Calendar Popup ── */
 

@@ -4,6 +4,7 @@ import axios from 'axios';
 import { AppError } from './errors.js';
 import { TTLCache, memo } from './cache.js';
 import { usage } from './usage.js';
+import { assertTimeLeft } from './deadline.js';
 import { distanceMeters, roundTo } from './geo.js';
 
 const MAPS_KEY = process.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -19,10 +20,14 @@ const reverseCache = new TTLCache({ name: 'reverse_geocode', ttlMs: 60 * MIN, ma
 const photoCache = new TTLCache({ name: 'photo', ttlMs: 6 * 60 * MIN, max: 150 });
 
 // ── The one place a Google request is made ───────────────────────────────
-async function googleGet(api, url, config = {}) {
-  usage.assertBudget(); // throws if today's limit is reached
-  usage.track(api);
+// `countFailures: false` (photos) counts the call only when Google really answered, so
+// invalid photo references cannot use up the budget.
+async function googleGet(api, url, config = {}, { countFailures = true } = {}) {
+  assertTimeLeft(); // the search's overall time limit
+  usage.assertBudget(api); // throws if today's budget for this kind of request is used up
+  if (countFailures) usage.track(api);
   const response = await axios.get(url, { timeout: 12000, ...config });
+  if (!countFailures) usage.track(api);
   const status = response.data?.status;
   if (status === 'OVER_QUERY_LIMIT') {
     throw new AppError(503, 'GOOGLE_QUOTA', 'Maps is very busy right now. Please try again in a few minutes.');
@@ -186,7 +191,10 @@ async function pagedSearch(api, baseUrl, accept) {
 
   for (let page = 0; page < MAX_PAGES; page++) {
     // A next_page_token only becomes valid after a short delay.
-    if (pageToken) await new Promise((r) => setTimeout(r, 2000));
+    if (pageToken) {
+      assertTimeLeft();
+      await new Promise((r) => setTimeout(r, 2000));
+    }
     const { data } = await googleGet(api, pageToken ? `${baseUrl}&pagetoken=${pageToken}` : baseUrl);
     if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
       console.error(`${api} error:`, data.status, data.error_message);
@@ -296,7 +304,7 @@ export async function fetchPhoto(photoReference, maxWidth) {
         responseType: 'arraybuffer',
         maxContentLength: 3 * 1024 * 1024,
         validateStatus: (s) => s === 200,
-      });
+      }, { countFailures: false });
       const type = String(response.headers['content-type'] || '');
       if (!type.startsWith('image/')) return null;
       return { data: Buffer.from(response.data), type };

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Star, MapPin } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import { getToken } from '../auth/session';
 import { VENUE_TYPES } from '../constants/searchOptions';
 import { readTopPicks, clearTopPicks } from '../utils/topPicks';
 import { photoUrl } from './VenueCard/useVenueData';
@@ -25,7 +26,8 @@ export default function TopPicks({ onChoose }) {
   const { user, config, ready } = useAuth();
   const [saved, setSaved] = useState(() => readTopPicks());
 
-  if (!ready) return <section className="tp" id="picks" aria-hidden="true" />;
+  // Someone who is not signed in sees the ideas at once; a returning person waits for their account
+  if (!ready && getToken()) return <section className="tp" id="picks" aria-hidden="true" />;
 
   const signedIn = !config.authEnabled || Boolean(user);
   const venue = saved && VENUE_TYPES.find((v) => v.id === saved.placeType);

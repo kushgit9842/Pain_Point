@@ -10,7 +10,7 @@ import { SITE } from '../constants/site';
 import '../auth/auth.css';
 
 const FAQ = [
-  ['What counts as a search?', 'Each time you press Find, or change a filter that runs the search again, one search is used. Repeating the exact same search within 15 minutes is free, and a search that finds nothing is not charged.'],
+  ['What counts as a search?', 'Each time you press Find, or change a filter that runs the search again, one search is used. Repeating the exact same search within 15 minutes is free, and a search that finds nothing is not charged (up to 8 such searches a day).'],
   ['Do plans renew by themselves?', 'No. You pay once for the time you choose. When it ends nothing is charged. You can buy again whenever you like.'],
   ['What if I buy again before my plan ends?', 'The new time and searches are added on top of what you have left.'],
   ['What happens to unused searches?', 'They expire when the plan ends, so choose the size that fits how often you meet up.'],

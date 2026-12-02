@@ -69,11 +69,6 @@
 .mm-faq dt { font-weight: 600; margin-top: 14px; }
 .mm-faq dd { margin: 4px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.5; }
 
-/* "Waking up the server" notice */
-.mm-slow { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 100001; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: var(--text); color: var(--surface); font-size: 13px; font-weight: 500; box-shadow: var(--shadow-lg); }
-.mm-slow-dot { width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; flex: none; animation: mm-slow-pulse 1.2s ease-in-out infinite; }
-@keyframes mm-slow-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-
 /* Midway logo (mark + wordmark) */
 .mm-logo { display: inline-flex; align-items: center; gap: 9px; line-height: 1; }
 .mm-logo svg { flex: none; }

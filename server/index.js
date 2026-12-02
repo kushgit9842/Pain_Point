@@ -19,7 +19,8 @@ import {
   parseCoordinates, parseInvitationBody,
 } from './lib/validate.js';
 import { draftInvitation, geminiConfigured } from './lib/gemini.js';
-import { config, describeConfig } from './lib/config.js';
+import { config, describeConfig, assertProductionConfig } from './lib/config.js';
+import { withDeadline, SEARCH_DEADLINE_MS } from './lib/deadline.js';
 import { publicPlans, getPlan } from './lib/plans.js';
 import {
   initDb, upsertGoogleUser, getUserById, consumeCredit, refundCredit, grantBonusCredits,
@@ -32,8 +33,8 @@ import {
   createOrder, verifyCheckoutSignature, verifyWebhookSignature, mockSignature,
 } from './lib/razorpay.js';
 import {
-  apiLimiter, searchLimiter, searchDailyLimiter, autocompleteLimiter, detailsLimiter,
-  photoLimiter, reverseGeocodeLimiter, invitationLimiter,
+  apiLimiter, searchLimiter, searchDailyLimiter, autocompleteLimiter, autocompleteDailyLimiter, detailsLimiter,
+  photoLimiter, photoDailyLimiter, reverseGeocodeLimiter, reverseGeocodeDailyLimiter, invitationLimiter,
 } from './lib/limits.js';
 
 const app = express();
@@ -96,6 +97,7 @@ app.use('/api', attachUser);
 // ── Accounts, credits and payments ───────────────────────────────────────
 // When accounts are switched off (no Google sign-in / database set up yet) all of this
 // is skipped and the site is open to everyone, exactly as before.
+assertProductionConfig(); // in production, stop with a clear message if a required setting is missing
 const accountsOn = config.authEnabled;
 if (accountsOn) await initDb();
 console.log('Accounts & payments:', describeConfig());
@@ -189,6 +191,7 @@ app.post('/api/billing/verify', needBilling, requireUser, safe(async (req, res) 
 app.post('/api/billing/webhook', needBilling, async (req, res) => {
   try {
     if (!verifyWebhookSignature(req.rawBody, req.headers['x-razorpay-signature'])) {
+      console.warn('Razorpay webhook rejected: the signature did not match (check RAZORPAY_WEBHOOK_SECRET).');
       return res.status(400).json({ error: 'Bad signature.', code: 'BAD_REQUEST' });
     }
     const event = req.body?.event;
@@ -222,17 +225,23 @@ const REPEAT_FREE_MS = 15 * 60 * 1000;
 const recentSearches = new Map(); // person + search -> time
 const searchesRunning = new Map(); // person + search -> promise, while that search is still running
 const dailyCount = new Map(); // person -> { day, n }
+// A search that finds nothing is not charged, but that is limited per person per day so nobody can
+// run costly empty searches for free. Failures on our side (Google down, time-outs) are always refunded.
+const MAX_EMPTY_REFUNDS_PER_DAY = Number(process.env.MAX_EMPTY_REFUNDS_PER_DAY) || 8;
+const emptyRefunds = new Map(); // person -> { day, n }
+const PERSON_CAUSED = new Set(['NO_RESULTS', 'LOCATION_NOT_FOUND']);
 const today = () => new Date().toISOString().slice(0, 10);
 setInterval(() => {
   const cutoff = Date.now() - REPEAT_FREE_MS;
   for (const [key, time] of recentSearches) if (time < cutoff) recentSearches.delete(key);
   for (const [key, v] of dailyCount) if (v.day !== today()) dailyCount.delete(key);
+  for (const [key, v] of emptyRefunds) if (v.day !== today()) emptyRefunds.delete(key);
 }, 5 * 60 * 1000).unref();
 
 // ── Routes ───────────────────────────────────────────────────────────────
 
 // Address suggestions while typing
-app.get('/api/autocomplete', autocompleteLimiter, async (req, res) => {
+app.get('/api/autocomplete', autocompleteLimiter, autocompleteDailyLimiter, async (req, res) => {
   try {
     const input = parseAutocompleteInput(req.query);
     const predictions = input ? await getAutocompletePredictions(input) : [];
@@ -244,7 +253,7 @@ app.get('/api/autocomplete', autocompleteLimiter, async (req, res) => {
 });
 
 // Turn the browser's coordinates into a readable address
-app.get('/api/reverse_geocode', reverseGeocodeLimiter, async (req, res) => {
+app.get('/api/reverse_geocode', reverseGeocodeLimiter, reverseGeocodeDailyLimiter, async (req, res) => {
   try {
     const { lat, lng } = parseCoordinates(req.query);
     const address = await reverseGeocode(lat, lng);
@@ -255,6 +264,85 @@ app.get('/api/reverse_geocode', reverseGeocodeLimiter, async (req, res) => {
     res.status(status).json(body);
   }
 });
+
+// The search itself: where everyone is, the fair centre, places around it, real travel times.
+// Runs under a time limit (lib/deadline.js) so it can never hang for minutes.
+async function findVenues(q) {
+  // 1. Where is everyone?
+  const people = await Promise.all(q.locations.map((name) => geocodeAddress(name)));
+  const missing = people.findIndex((p) => !p);
+  if (missing !== -1) {
+    throw new AppError(404, 'LOCATION_NOT_FOUND',
+      `We could not find "${q.locations[missing]}". Check the spelling or pick it from the suggestions.`);
+  }
+
+  // 2. The fair centre, and the places around it
+  const midpoint = findCenter(people);
+  const radiusKm = q.searchMode === 'distance' ? q.searchRadius : 20;
+  const places = await findPlaces(midpoint, q.placeType, q.customQuery, radiusKm * 1000);
+  if (places.length === 0) {
+    throw new AppError(404, 'NO_RESULTS', 'No places found near the midpoint with the given criteria.');
+  }
+
+  // 3. Real travel times, but only for the most promising places
+  const candidates = pickCandidates(places, people, MAX_CANDIDATES);
+  const travels = await getAllTravel(people, candidates, q.travelMode, q.departureTime);
+
+  const [loc1, loc2] = people;
+  const venues = [];
+  candidates.forEach((place, index) => {
+    const trips = travels[index];
+    if (!trips.every(Boolean)) return;
+
+    const durations = trips.map((t) => t.duration_min);
+    const distances = trips.map((t) => Number(t.distance_km));
+    venues.push({
+      // The basics, from the search itself. Reviews, photos and hours are loaded
+      // later, only for cards that are on screen (see /api/place_details).
+      place_id: place.place_id,
+      name: place.name,
+      address: place.vicinity || place.formatted_address || '',
+      lat: place.geometry.location.lat,
+      lon: place.geometry.location.lng,
+      rating: place.rating,
+      user_ratings_total: place.user_ratings_total,
+      price_level: place.price_level,
+      business_status: place.business_status,
+      open_now: place.opening_hours?.open_now ?? null,
+      photo_references: place.photos?.[0]?.photo_reference ? [place.photos[0].photo_reference] : [],
+
+      travel_time_from_loc1_min: trips[0].duration_min,
+      travel_distance_from_loc1_km: trips[0].distance_km,
+      travel_time_from_loc2_min: trips[1].duration_min,
+      travel_distance_from_loc2_km: trips[1].distance_km,
+      time_difference_min: Math.max(...durations) - Math.min(...durations),
+      distance_difference_km: Math.max(...distances) - Math.min(...distances),
+      loc1_lat: loc1.lat,
+      loc1_lon: loc1.lng,
+      loc2_lat: loc2.lat,
+      loc2_lon: loc2.lng,
+      // Everyone (A, B and up to C, D), in order
+      participants: people.map((p, i) => ({
+        lat: p.lat,
+        lng: p.lng,
+        travel_time_min: trips[i].duration_min,
+        travel_distance_km: trips[i].distance_km,
+      })),
+    });
+  });
+
+  // 4. Keep and order the results
+  const results = q.searchMode === 'time'
+    ? venues.filter((v) => v.time_difference_min <= q.timeDifferenceMargin)
+        .sort((a, b) => a.time_difference_min - b.time_difference_min)
+    : venues.sort((a, b) => a.distance_difference_km - b.distance_difference_km);
+
+  if (results.length === 0) {
+    throw new AppError(404, 'NO_RESULTS',
+      'No suitable places found with travel details. Try adjusting the search radius or criteria.');
+  }
+  return results;
+}
 
 // The main search: places that are about the same trip for everyone
 app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async (req, res) => {
@@ -267,10 +355,13 @@ app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async
 
     if (accountsOn) {
       if (!req.user) return requireUser(req, res);
-      searchKey = userId + ':' + crypto.createHash('sha1').update(JSON.stringify(q)).digest('hex');
+      // The same search repeated within 15 minutes is the same search, even though the exact
+      // departure time sent with it is a moment later each time. So the time is rounded to 15 minutes.
+      const keyQuery = { ...q, departureTime: q.departureTime ? Math.floor(q.departureTime / 900) : null };
+      searchKey = userId + ':' + crypto.createHash('sha1').update(JSON.stringify(keyQuery)).digest('hex');
       // The page can ask for the same search twice at once. The second waits for the first, then counts as a repeat.
-      const running = searchesRunning.get(searchKey);
-      if (running) await running;
+      let running;
+      while ((running = searchesRunning.get(searchKey))) await running;
       const repeat = Date.now() - (recentSearches.get(searchKey) || 0) < REPEAT_FREE_MS;
       if (!repeat) {
         const day = today();
@@ -278,8 +369,16 @@ app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async
         if (used?.day === day && used.n >= config.fairUsePerDay) {
           throw new AppError(429, 'RATE_LIMITED', 'You have reached the daily fair-use limit. Please try again tomorrow.');
         }
+        // Everything up to here runs without waiting, so this search is registered as "running" before
+        // anything else can start the same search: two identical requests can never both be charged.
+        let finish;
+        searchesRunning.set(searchKey, new Promise((resolve) => { finish = resolve; }));
+        releaseSearch = () => { searchesRunning.delete(searchKey); finish(); };
+        dailyCount.set(userId, { day, n: (used?.day === day ? used.n : 0) + 1 });
         const credit = await consumeCredit(userId, config.freeSearches);
         if (!credit.ok) {
+          const d = dailyCount.get(userId);
+          if (d && d.n > 0) d.n -= 1;
           return res.status(402).json({
             error: config.freeSearches
               ? 'You have used your ' + config.freeSearches + ' free searches. Choose a plan to keep searching.'
@@ -288,99 +387,43 @@ app.post('/api/find_midway_restaurant', searchLimiter, searchDailyLimiter, async
           });
         }
         charged = credit.source;
-        let finish;
-        searchesRunning.set(searchKey, new Promise((resolve) => { finish = resolve; }));
-        releaseSearch = () => { searchesRunning.delete(searchKey); finish(); };
-        dailyCount.set(userId, { day, n: (used?.day === day ? used.n : 0) + 1 });
       }
     }
     usage.search();
 
-    // 1. Where is everyone?
-    const people = await Promise.all(q.locations.map((name) => geocodeAddress(name)));
-    const missing = people.findIndex((p) => !p);
-    if (missing !== -1) {
-      throw new AppError(404, 'LOCATION_NOT_FOUND',
-        `We could not find "${q.locations[missing]}". Check the spelling or pick it from the suggestions.`);
-    }
+    const results = await withDeadline(SEARCH_DEADLINE_MS, () => findVenues(q));
 
-    // 2. The fair centre, and the places around it
-    const midpoint = findCenter(people);
-    const radiusKm = q.searchMode === 'distance' ? q.searchRadius : 20;
-    const places = await findPlaces(midpoint, q.placeType, q.customQuery, radiusKm * 1000);
-    if (places.length === 0) {
-      throw new AppError(404, 'NO_RESULTS', 'No places found near the midpoint with the given criteria.');
-    }
-
-    // 3. Real travel times, but only for the most promising places
-    const candidates = pickCandidates(places, people, MAX_CANDIDATES);
-    const travels = await getAllTravel(people, candidates, q.travelMode, q.departureTime);
-
-    const [loc1, loc2] = people;
-    const venues = [];
-    candidates.forEach((place, index) => {
-      const trips = travels[index];
-      if (!trips.every(Boolean)) return;
-
-      const durations = trips.map((t) => t.duration_min);
-      const distances = trips.map((t) => Number(t.distance_km));
-      venues.push({
-        // The basics, from the search itself. Reviews, photos and hours are loaded
-        // later, only for cards that are on screen (see /api/place_details).
-        place_id: place.place_id,
-        name: place.name,
-        address: place.vicinity || place.formatted_address || '',
-        lat: place.geometry.location.lat,
-        lon: place.geometry.location.lng,
-        rating: place.rating,
-        user_ratings_total: place.user_ratings_total,
-        price_level: place.price_level,
-        business_status: place.business_status,
-        open_now: place.opening_hours?.open_now ?? null,
-        photo_references: place.photos?.[0]?.photo_reference ? [place.photos[0].photo_reference] : [],
-
-        travel_time_from_loc1_min: trips[0].duration_min,
-        travel_distance_from_loc1_km: trips[0].distance_km,
-        travel_time_from_loc2_min: trips[1].duration_min,
-        travel_distance_from_loc2_km: trips[1].distance_km,
-        time_difference_min: Math.max(...durations) - Math.min(...durations),
-        distance_difference_km: Math.max(...distances) - Math.min(...distances),
-        loc1_lat: loc1.lat,
-        loc1_lon: loc1.lng,
-        loc2_lat: loc2.lat,
-        loc2_lon: loc2.lng,
-        // Everyone (A, B and up to C, D), in order
-        participants: people.map((p, i) => ({
-          lat: p.lat,
-          lng: p.lng,
-          travel_time_min: trips[i].duration_min,
-          travel_distance_km: trips[i].distance_km,
-        })),
-      });
-    });
-
-    // 4. Keep and order the results
-    const results = q.searchMode === 'time'
-      ? venues.filter((v) => v.time_difference_min <= q.timeDifferenceMargin)
-          .sort((a, b) => a.time_difference_min - b.time_difference_min)
-      : venues.sort((a, b) => a.distance_difference_km - b.distance_difference_km);
-
-    if (results.length === 0) {
-      throw new AppError(404, 'NO_RESULTS',
-        'No suitable places found with travel details. Try adjusting the search radius or criteria.');
-    }
     if (accountsOn) {
       recentSearches.set(searchKey, Date.now());
-      const summary = accountSummary(await getUserById(userId));
-      res.set({ 'X-Credits-Left': String(summary.searchesLeft), 'X-Plan': summary.plan || 'free' });
+      try {
+        const summary = accountSummary(await getUserById(userId));
+        res.set({ 'X-Credits-Left': String(summary.searchesLeft), 'X-Plan': summary.plan || 'free' });
+      } catch (e) {
+        // only the "searches left" header is missing; the search worked, so it stays charged
+        console.error('Could not read the credit balance:', e.message);
+      }
     }
     res.json(results);
   } catch (error) {
     if (charged) {
-      // nothing useful came back, so the person is not charged
-      await refundCredit(userId, charged).catch((e) => console.error('Refund failed:', e.message));
-      const d = dailyCount.get(userId);
-      if (d && d.n > 0) d.n -= 1;
+      // Nothing useful came back, so the person is not charged. Searches that found nothing are
+      // refunded only up to a daily limit, and still count towards the daily fair-use limit.
+      let giveBack = true;
+      const personCaused = PERSON_CAUSED.has(error?.code);
+      if (personCaused) {
+        const day = today();
+        const r = emptyRefunds.get(userId);
+        const n = r?.day === day ? r.n : 0;
+        if (n >= MAX_EMPTY_REFUNDS_PER_DAY) giveBack = false;
+        else emptyRefunds.set(userId, { day, n: n + 1 });
+      }
+      if (giveBack) {
+        await refundCredit(userId, charged).catch((e) => console.error('Refund failed:', e.message));
+        if (!personCaused) {
+          const d = dailyCount.get(userId);
+          if (d && d.n > 0) d.n -= 1; // our fault, so it does not count against the person
+        }
+      }
     }
     const { status, body } = toResponse(error);
     res.status(status).json(body);
@@ -404,7 +447,7 @@ app.get('/api/place_details', detailsLimiter, (req, res, next) => (accountsOn ? 
 });
 
 // Photos are fetched through here so the Google key stays private and photos are cached
-app.get('/api/place_photo', photoLimiter, async (req, res) => {
+app.get('/api/place_photo', photoLimiter, photoDailyLimiter, async (req, res) => {
   try {
     const { ref, maxWidth } = parsePhotoRequest(req.query);
     const photo = await fetchPhoto(ref, maxWidth);

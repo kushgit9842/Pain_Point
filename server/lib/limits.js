@@ -22,8 +22,14 @@ export const apiLimiter = make(MINUTE, 200, TOO_FAST);
 export const searchLimiter = make(MINUTE, 12, TOO_FAST);
 export const searchDailyLimiter = make(DAY, 250, 'You have reached today\'s search limit. Please try again tomorrow.');
 
-export const autocompleteLimiter = make(MINUTE, 90, TOO_FAST);
+// Endpoints anyone can call without an account are also capped per day for each visitor,
+// so one person cannot use up the shared map budget.
+const BUSY_TODAY = "You have reached today's limit for this. Please try again tomorrow.";
+export const autocompleteLimiter = make(MINUTE, 60, TOO_FAST);
+export const autocompleteDailyLimiter = make(DAY, 1500, BUSY_TODAY);
 export const detailsLimiter = make(MINUTE, 90, TOO_FAST);
-export const photoLimiter = make(MINUTE, 400, TOO_FAST);
+export const photoLimiter = make(MINUTE, 200, TOO_FAST);
+export const photoDailyLimiter = make(DAY, 3000, BUSY_TODAY);
 export const reverseGeocodeLimiter = make(MINUTE, 10, TOO_FAST);
+export const reverseGeocodeDailyLimiter = make(DAY, 60, BUSY_TODAY);
 export const invitationLimiter = make(MINUTE, 6, TOO_FAST);

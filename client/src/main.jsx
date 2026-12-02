@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import AuthProvider from "./auth/AuthProvider.jsx";
 import CookieNotice from "./components/CookieNotice.jsx";
 import OfflineBanner from "./components/OfflineBanner.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { initAnalytics } from "./utils/analytics";
 import "./index.css";
 import "./output.css";
@@ -21,6 +22,21 @@ const TermsOfService = lazy(() => import("./pages/Legal.jsx").then((m) => ({ def
 const RefundPolicy = lazy(() => import("./pages/Legal.jsx").then((m) => ({ default: m.RefundPolicy })));
 
 initAnalytics();
+
+// After an update, a tab that was already open asks for page files that no longer exist.
+// Reload once to get the new ones (once only, so a real problem cannot loop).
+window.addEventListener("vite:preloadError", (event) => {
+  event.preventDefault();
+  try {
+    if (sessionStorage.getItem("midway-reloaded") === "1") return;
+    sessionStorage.setItem("midway-reloaded", "1");
+  } catch { /* private mode: reload anyway */ }
+  window.location.reload();
+});
+// The reload worked if the page stays up for a while, so a later update can reload again
+window.addEventListener("load", () => {
+  setTimeout(() => { try { sessionStorage.removeItem("midway-reloaded"); } catch { /* ignore */ } }, 10000);
+});
 
 // /venues needs two starting points, from the address or from the landing page.
 // Opened with neither (a bookmark, or a refresh after the history was cleared), it would
@@ -44,6 +60,7 @@ createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
+        <ErrorBoundary>
         <Suspense fallback={<PageLoading />}>
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -57,6 +74,7 @@ createRoot(document.getElementById("root")).render(
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
         <OfflineBanner />
         <CookieNotice />
       </AuthProvider>

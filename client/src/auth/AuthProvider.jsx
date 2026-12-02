@@ -5,17 +5,37 @@ import { apiFetch, getToken, setToken, onTokenChange } from './session';
 import { track } from '../utils/analytics';
 import { clearTopPicks } from '../utils/topPicks';
 import { clearSavedPlaces } from '../utils/savedPlaces';
-import SlowNotice from '../components/SlowNotice';
 import SignInModal from './SignInModal';
 import PaywallModal from './PaywallModal';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
-const DEFAULT_CONFIG = { authEnabled: false, billingEnabled: false, devLogin: false, googleClientId: null, freeSearches: 0, plans: [] };
+
+// What the site looked like last time. The server can take a while to wake up, so the Sign in
+// button and the prices are drawn from this at once, and replaced when the server answers.
+const CONFIG_KEY = 'midway-config';
+const FIRST_VISIT_CONFIG = {
+  authEnabled: true, billingEnabled: false, devLogin: false, googleClientId: null, freeSearches: 5,
+  plans: [
+    { id: 'monthly', name: 'Monthly', priceRupees: 99, searches: 40, days: 30, savePercent: 0 },
+    { id: 'yearly', name: 'Yearly', priceRupees: 749, searches: 600, days: 365, savePercent: 37 },
+  ],
+};
+const readSavedConfig = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
+    if (saved && typeof saved === 'object' && 'authEnabled' in saved) return saved;
+  } catch { /* nothing saved */ }
+  return null;
+};
+const saveConfig = (cfg) => {
+  try { localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch { /* private mode */ }
+};
 
 export default function AuthProvider({ children }) {
   const [config, setConfig] = useState(null); // null until the server has answered
+  const [shownConfig] = useState(() => readSavedConfig() || FIRST_VISIT_CONFIG); // used until then
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
   const [signInOpen, setSignInOpen] = useState(null); // { reason } while the modal is open
@@ -26,15 +46,20 @@ export default function AuthProvider({ children }) {
   const signInPending = useRef(null);
   const paywallPending = useRef(null);
   const configPromise = useRef(null);
+  const userRef = useRef(null);
+  useEffect(() => { userRef.current = user; }, [user]);
 
   // 1. Ask the server what is switched on. If it cannot be reached the site stays usable.
   useEffect(() => {
     let cancelled = false;
     configPromise.current = apiFetch('/api/config')
-      .then((r) => (r.ok ? r.json() : DEFAULT_CONFIG))
-      .catch(() => DEFAULT_CONFIG)
-      .then(async (cfg) => {
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then(async (fetched) => {
+        // If the server cannot be reached, keep showing what we had instead of hiding Sign in and prices
+        const cfg = fetched || shownConfig;
         if (cancelled) return cfg;
+        if (fetched) saveConfig(fetched);
         setConfig(cfg);
         // 2. If someone was signed in before, restore them
         if (cfg.authEnabled && getToken()) {
@@ -49,25 +74,44 @@ export default function AuthProvider({ children }) {
         return cfg;
       });
     return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Asks the server for the settings again (used by the sign-in window when the server was asleep
+  // the first time and the Google button therefore had no client id)
+  const reloadConfig = useCallback(async () => {
+    try {
+      const r = await apiFetch('/api/config');
+      if (!r.ok) return;
+      const fresh = await r.json();
+      saveConfig(fresh);
+      setConfig(fresh);
+    } catch { /* still unreachable: the window tries again */ }
   }, []);
 
   // Signed out (token expired or removed): forget the account
   useEffect(() => onTokenChange((t) => { if (!t) setUser(null); }), []);
 
-  const refresh = useCallback(async () => {
-    if (!getToken()) return null;
+  // Asks the server who is signed in. The answer says WHY there is no account:
+  //  'signed_out'  = no sign-in, or the server said it is no longer valid
+  //  'unavailable' = the server could not be reached or was busy (for example still waking up)
+  const fetchMe = useCallback(async () => {
+    if (!getToken()) return { status: 'signed_out' };
     try {
       const r = await apiFetch('/api/me');
       if (r.ok) {
         const { user: next } = await r.json();
         setUser(next);
-        return next;
+        return { status: 'ok', user: next };
       }
+      if (r.status === 401) return { status: 'signed_out' };
     } catch {
-      /* keep what we have */
+      /* fall through */
     }
-    return null;
+    return { status: 'unavailable' };
   }, []);
+
+  const refresh = useCallback(async () => (await fetchMe()).user || null, [fetchMe]);
 
   const finishSignIn = useCallback((data) => {
     setToken(data.token);
@@ -92,8 +136,11 @@ export default function AuthProvider({ children }) {
     const cfg = await configPromise.current;
     if (!cfg?.authEnabled) return { open: true };
     if (getToken()) {
-      const current = await refresh();
-      if (current) return current;
+      const me = await fetchMe();
+      if (me.status === 'ok') return me.user;
+      // The server is only slow or busy: they are still signed in, so do not ask them to sign in again.
+      // (If the sign-in really is invalid, the server will say so when the search is sent.)
+      if (me.status === 'unavailable') return userRef.current || { unverified: true };
     }
     if (signInPending.current) return signInPending.current; // already asking
     signInPending.current = new Promise((resolve) => {
@@ -102,7 +149,7 @@ export default function AuthProvider({ children }) {
       track('sign_in_prompt', { reason });
     });
     return signInPending.current;
-  }, [refresh]);
+  }, [fetchMe]);
 
   const signOut = useCallback(() => {
     setToken(null);
@@ -130,7 +177,7 @@ export default function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(() => ({
-    config: config || DEFAULT_CONFIG,
+    config: config || shownConfig,
     configLoaded: Boolean(config),
     ready,
     user,
@@ -139,15 +186,15 @@ export default function AuthProvider({ children }) {
     requireSignIn,
     signOut,
     openPaywall,
-  }), [config, ready, user, refresh, requireSignIn, signOut, openPaywall]);
+  }), [config, shownConfig, ready, user, refresh, requireSignIn, signOut, openPaywall]);
 
   return (
     <AuthContext.Provider value={value}>
       {children}
-      <SlowNotice active={!ready} after={4000} />
       {signInOpen && (
         <SignInModal
           config={config}
+          reloadConfig={reloadConfig}
           reason={signInOpen.reason}
           onSignedIn={finishSignIn}
           onClose={closeSignIn}

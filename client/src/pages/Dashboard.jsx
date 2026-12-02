@@ -11,6 +11,7 @@ import {
   Clock, SlidersHorizontal, Navigation, MapPin, X, Sun, Moon, LocateFixed, Loader2, Plus
 } from 'lucide-react';
 import { VENUE_TYPES, TRAVEL_MODES, CUSTOM_TYPE } from '../constants/searchOptions';
+import useAddressSuggestions from '../hooks/useAddressSuggestions';
 import SuggestionDropdown from '../components/SuggestionDropdown';
 import useTheme from '../hooks/useTheme';
 import useDocumentTitle from '../hooks/useDocumentTitle';
@@ -124,8 +125,10 @@ const Dashboard = () => {
   /* ── autocomplete state & logic ── */
   const [query1, setQuery1] = useState(stateLoc1);
   const [query2, setQuery2] = useState(stateLoc2);
-  const [options1, setOptions1] = useState([]);
-  const [options2, setOptions2] = useState([]);
+  const sug1 = useAddressSuggestions();
+  const sug2 = useAddressSuggestions();
+  const options1 = sug1.options;
+  const options2 = sug2.options;
   const [focused1, setFocused1] = useState(false);
   const [focused2, setFocused2] = useState(false);
   const [highlightedIndex1, setHighlightedIndex1] = useState(-1);
@@ -134,8 +137,6 @@ const Dashboard = () => {
   const { isDark, toggleTheme } = useTheme();
   useDocumentTitle('Midway: find the fairest place to meet up');
 
-  const debounce1 = useRef(null);
-  const debounce2 = useRef(null);
   const wrap1 = useRef(null);
   const wrap2 = useRef(null);
   const wrapSchedule = useRef(null);
@@ -167,37 +168,24 @@ const Dashboard = () => {
     return `${m} ${d}, ${y} • ${schedHour}:${schedMin} ${schedAmPm}`;
   }
 
-  const fetchSuggestions = useCallback(async (input, setOptions) => {
-    if (!input || input.trim().length < 3) { setOptions([]); return; }
-    try {
-      const res = await fetch(
-        `${API_BASE_URL}/api/autocomplete?input=${encodeURIComponent(input)}`
-      );
-      if (res.ok) {
-        const json = await res.json();
-        setOptions(json.predictions || []);
-      }
-    } catch (e) {
-      console.error('Autocomplete error:', e);
-    }
-  }, []);
-
+  // What is typed counts as the location, so the search still works when suggestions do not
+  // appear (the server finds the address itself). Choosing a suggestion fills in the full address.
   const onSearch1 = useCallback((val) => {
     setQuery1(val);
-    clearTimeout(debounce1.current);
-    debounce1.current = setTimeout(() => fetchSuggestions(val, setOptions1), 400);
-  }, [fetchSuggestions]);
+    setLoc1(val);
+    sug1.request(val);
+  }, [sug1.request]);
 
   const onSearch2 = useCallback((val) => {
     setQuery2(val);
-    clearTimeout(debounce2.current);
-    debounce2.current = setTimeout(() => fetchSuggestions(val, setOptions2), 400);
-  }, [fetchSuggestions]);
+    setLoc2(val);
+    sug2.request(val);
+  }, [sug2.request]);
 
   const select1 = useCallback((s) => { 
     setLoc1(s.description); 
     setQuery1(s.description); 
-    setOptions1([]); 
+    sug1.reset(); 
     setFocused1(false); 
     input1Ref.current?.blur();
   }, []);
@@ -205,7 +193,7 @@ const Dashboard = () => {
   const select2 = useCallback((s) => { 
     setLoc2(s.description); 
     setQuery2(s.description); 
-    setOptions2([]); 
+    sug2.reset(); 
     setFocused2(false); 
     input2Ref.current?.blur();
   }, []);
@@ -214,7 +202,7 @@ const Dashboard = () => {
     e.stopPropagation();
     setQuery1('');
     setLoc1('');
-    setOptions1([]);
+    sug1.reset();
     input1Ref.current?.focus();
   };
 
@@ -222,7 +210,7 @@ const Dashboard = () => {
     e.stopPropagation();
     setQuery2('');
     setLoc2('');
-    setOptions2([]);
+    sug2.reset();
     input2Ref.current?.focus();
   };
 
@@ -320,7 +308,7 @@ const Dashboard = () => {
           const res = await fetch(`${API_BASE_URL}/api/reverse_geocode?lat=${coords.latitude}&lng=${coords.longitude}`);
           const json = await res.json();
           if (!res.ok || !json.address) throw new Error(json.error || 'lookup failed');
-          setQuery1(json.address); setLoc1(json.address); setOptions1([]); setShowError(false);
+          setQuery1(json.address); setLoc1(json.address); sug1.reset(); setShowError(false);
         } catch {
           setLocateError('We could not work out your address. Please type it instead.');
         } finally {
@@ -403,7 +391,7 @@ const Dashboard = () => {
                     placeholder="Your address, area or city"
                     value={query1}
                     onChange={(e) => { onSearch1(e.target.value); setShowError(false); }}
-                    onFocus={() => { setFocused1(true); if (query1 === loc1) fetchSuggestions(query1, setOptions1); }}
+                    onFocus={() => { setFocused1(true); if (query1 === loc1) sug1.load(query1); }}
                     onKeyDown={handleKeyDown1}
                   />
                 </div>
@@ -419,7 +407,7 @@ const Dashboard = () => {
                   </button>
                 )}
                 {focused1 && (
-                  <SuggestionDropdown options={options1} onSelect={select1} highlightedIndex={highlightedIndex1} setHighlightedIndex={setHighlightedIndex1} isDark={isDark} />
+                  <SuggestionDropdown options={options1} status={sug1.status} onSelect={select1} highlightedIndex={highlightedIndex1} setHighlightedIndex={setHighlightedIndex1} isDark={isDark} />
                 )}
               </div>
 
@@ -449,7 +437,7 @@ const Dashboard = () => {
                     placeholder="Their address, area or city"
                     value={query2}
                     onChange={(e) => { onSearch2(e.target.value); setShowError(false); }}
-                    onFocus={() => { setFocused2(true); if (query2 === loc2) fetchSuggestions(query2, setOptions2); }}
+                    onFocus={() => { setFocused2(true); if (query2 === loc2) sug2.load(query2); }}
                     onKeyDown={handleKeyDown2}
                   />
                 </div>
@@ -459,7 +447,7 @@ const Dashboard = () => {
                   </button>
                 )}
                 {focused2 && (
-                  <SuggestionDropdown options={options2} onSelect={select2} highlightedIndex={highlightedIndex2} setHighlightedIndex={setHighlightedIndex2} isDark={isDark} />
+                  <SuggestionDropdown options={options2} status={sug2.status} onSelect={select2} highlightedIndex={highlightedIndex2} setHighlightedIndex={setHighlightedIndex2} isDark={isDark} />
                 )}
               </div>
             </div>
@@ -473,7 +461,7 @@ const Dashboard = () => {
                     value={e.query}
                     error={showError && !e.loc.trim()}
                     isDark={isDark}
-                    onTextChange={(text) => { setExtras((prev) => prev.map((x, j) => j === i ? { query: text, loc: '' } : x)); setShowError(false); }}
+                    onTextChange={(text) => { setExtras((prev) => prev.map((x, j) => j === i ? { query: text, loc: text } : x)); setShowError(false); }}
                     onSelect={(addr) => setExtras((prev) => prev.map((x, j) => j === i ? { query: addr, loc: addr } : x))}
                     onRemove={() => setExtras((prev) => prev.filter((_, j) => j !== i))}
                   />
@@ -489,7 +477,7 @@ const Dashboard = () => {
               <p className="dash-error" role="alert">{locateError}</p>
             )}
             {showError && !locationsFilled && (
-              <p className="dash-error" role="alert">Please choose every location from the suggestions to continue.</p>
+              <p className="dash-error" role="alert">Please enter every location to continue.</p>
             )}
           </div>
 

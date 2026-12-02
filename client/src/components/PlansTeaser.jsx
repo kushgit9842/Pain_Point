@@ -8,8 +8,8 @@ const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
 // A short look at the prices on the landing page. Hidden while accounts are switched off.
 export default function PlansTeaser({ onStart }) {
-  const { config, ready, user } = useAuth();
-  if (!ready || !config.authEnabled || !config.plans?.length) return null;
+  const { config, user } = useAuth();
+  if (!config.authEnabled || !config.plans?.length) return null;
 
   const soon = !config.billingEnabled;
   return (

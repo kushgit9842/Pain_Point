@@ -9,7 +9,7 @@ const REASONS = {
   default: 'Sign in to continue',
 };
 
-export default function SignInModal({ config, reason, onSignedIn, onClose }) {
+export default function SignInModal({ config, reloadConfig, reason, onSignedIn, onClose }) {
   const buttonRef = useRef(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,6 +39,8 @@ export default function SignInModal({ config, reason, onSignedIn, onClose }) {
           client_id: config.googleClientId,
           callback: ({ credential }) => exchange('/api/auth/google', { credential }),
         });
+        // Start from an empty box so the button can never show up twice
+        buttonRef.current.innerHTML = '';
         window.google.accounts.id.renderButton(buttonRef.current, {
           theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 280,
         });
@@ -47,6 +49,15 @@ export default function SignInModal({ config, reason, onSignedIn, onClose }) {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config?.googleClientId]);
+
+  // No Google client id yet (the server is still waking up, or could not be reached): keep asking
+  const waitingForServer = !config?.googleClientId && !config?.devLogin;
+  useEffect(() => {
+    if (!waitingForServer || !reloadConfig) return undefined;
+    reloadConfig();
+    const t = setInterval(reloadConfig, 3000);
+    return () => clearInterval(t);
+  }, [waitingForServer, reloadConfig]);
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -67,6 +78,7 @@ export default function SignInModal({ config, reason, onSignedIn, onClose }) {
 
         <div className="mm-signin-buttons">
           {config?.googleClientId && <div ref={buttonRef} className={busy ? 'mm-busy' : ''} />}
+          {waitingForServer && <p className="mm-modal-text" role="status">Connecting to sign-in…</p>}
           {config?.devLogin && (
             <button type="button" className="mm-btn mm-btn-ghost" disabled={busy}
               onClick={() => exchange('/api/auth/dev', { email: 'tester@example.com' })}>

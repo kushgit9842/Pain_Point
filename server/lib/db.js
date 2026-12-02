@@ -49,7 +49,14 @@ export async function initDb() {
       connectionString: config.databaseUrl,
       ssl: local ? false : { rejectUnauthorized: false },
       max: 5,
+      // Never wait forever: a sleeping or unreachable database must fail fast, not hang every request
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 30000,
+      statement_timeout: 15000,
     });
+    // The hosted database closes idle connections. Without this listener Node would treat
+    // that as an unhandled error and shut the whole server down.
+    pool.on('error', (error) => console.error('Database connection error (will reconnect):', error.message));
   } else if (config.devMode) {
     const { newDb } = await import('pg-mem');
     const mem = newDb();
@@ -192,31 +199,61 @@ export async function listPayments(userId) {
  * Razorpay's webhook can both arrive): the plan is only ever added once.
  * Returns { activated: true, user } the first time, { activated: false } afterwards.
  */
-export async function completePayment(orderId, paymentId) {
+// Payments are handled one at a time inside this server, on top of the database lock below
+let paymentQueue = Promise.resolve();
+export function completePayment(orderId, paymentId) {
+  const run = paymentQueue.then(() => completePaymentNow(orderId, paymentId));
+  paymentQueue = run.catch(() => {});
+  return run;
+}
+
+async function completePaymentNow(orderId, paymentId) {
   const now = new Date();
-  // The first caller to flip 'created' to 'paid' wins; everyone else does nothing.
-  const paid = await one(
-    "UPDATE payments SET status = 'paid', payment_id = $2, paid_at = $3 WHERE id = $1 AND status = 'created' RETURNING *",
-    [orderId, paymentId, now]
-  );
-  if (!paid) return { activated: false };
+  // Marking the payment paid and giving the plan happen together: either both are saved or
+  // neither is, so a dropped connection can never leave someone charged with no plan.
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
 
-  const plan = getPlan(paid.plan);
-  if (!plan) throw new Error(`Unknown plan on payment ${orderId}`);
-  const user = await getUserById(paid.user_id);
-  if (!user) throw new Error(`Unknown user on payment ${orderId}`);
+    // The first caller to flip 'created' to 'paid' wins; everyone else does nothing.
+    const paid = (await client.query(
+      "UPDATE payments SET status = 'paid', payment_id = $2, paid_at = $3 WHERE id = $1 AND status = 'created' RETURNING *",
+      [orderId, paymentId, now]
+    )).rows[0];
+    if (!paid) {
+      await client.query('COMMIT');
+      return { activated: false };
+    }
 
-  // Buying again while a plan is still running adds time and searches to it
-  const stillActive = user.planExpiresAt && user.planExpiresAt > now;
-  const base = stillActive ? user.planExpiresAt : now;
-  const expires = new Date(base.getTime() + plan.days * 86400000);
-  const credits = (stillActive ? user.planCredits : 0) + plan.searches;
+    const plan = getPlan(paid.plan);
+    if (!plan) throw new Error(`Unknown plan on payment ${orderId}`);
 
-  const updated = await one(
-    'UPDATE users SET plan = $2, plan_credits = $3, plan_started_at = $4, plan_expires_at = $5 WHERE id = $1 RETURNING *',
-    [user.id, plan.id, credits, stillActive ? user.planStartedAt : now, expires]
-  );
-  return { activated: true, user: toUser(updated), payment: toPayment(paid) };
+    // Lock this person's row while the plan is added, so two purchases at the same moment
+    // (or a search spending a credit) cannot overwrite each other.
+    const lock = config.devMode ? '' : ' FOR UPDATE';
+    const row = (await client.query('SELECT * FROM users WHERE id = $1' + lock, [paid.user_id])).rows[0];
+    const user = toUser(row);
+    if (!user) throw new Error(`Unknown user on payment ${orderId}`);
+
+    // Buying again while a plan is still running adds time and searches to it
+    const stillActive = user.planExpiresAt && user.planExpiresAt > now;
+    const base = stillActive ? user.planExpiresAt : now;
+    const expires = new Date(base.getTime() + plan.days * 86400000);
+    const credits = (stillActive ? user.planCredits : 0) + plan.searches;
+
+    const updated = (await client.query(
+      'UPDATE users SET plan = $2, plan_credits = $3, plan_started_at = $4, plan_expires_at = $5 WHERE id = $1 RETURNING *',
+      [user.id, plan.id, credits, stillActive ? user.planStartedAt : now, expires]
+    )).rows[0];
+
+    await client.query('COMMIT');
+    return { activated: true, user: toUser(updated), payment: toPayment(paid) };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 // ── Admin numbers ────────────────────────────────────────────────────────

@@ -272,7 +272,7 @@ const REFUNDS = [
   {
     heading: 'Searches that do not count',
     blocks: [
-      'A search that fails or finds no places is not charged, so there is nothing to refund. Repeating the same search within 15 minutes is also free.',
+      'A search that fails is not charged, and neither is a search that finds no places (up to 8 of those a day), so there is nothing to refund. Repeating the same search within 15 minutes is also free.',
     ],
   },
   {

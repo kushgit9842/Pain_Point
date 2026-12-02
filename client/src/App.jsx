@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import { loadGoogleMaps } from "./utils/loadGoogleMaps";
+import escapeHtml from "./utils/escapeHtml";
 import VenueCard from "./components/VenueCard";
 import Header from "./components/header";
 import LocationSelector from "./components/location-selector";
@@ -24,7 +25,6 @@ import { track } from "./utils/analytics";
 import { useAuth } from "./auth/AuthProvider";
 import { apiFetch } from "./auth/session";
 import { saveTopPicks } from "./utils/topPicks";
-import SlowNotice from "./components/SlowNotice";
 import { VENUE_TYPES, CUSTOM_TYPE } from "./constants/searchOptions";
 import { PERSON_COLORS } from "./constants/people";
 import {
@@ -176,10 +176,21 @@ const App = (props) => {
   // Track initial mount to avoid triggering search on first render
   const isInitialMount = useRef(true);
 
+  // Searching: only one search runs at a time, an answer that arrives late is ignored, and a
+  // change made while a search is running is searched once that one has finished.
+  const searchSeq = useRef(0);
+  const searchRunning = useRef(false);
+  const searchQueued = useRef(false);
+  const handleSearchRef = useRef(null);
+  // If Google Maps cannot load we say so (with a Try again button) instead of spinning forever
+  const [mapsFailed, setMapsFailed] = useState(false);
+  const [mapsAttempt, setMapsAttempt] = useState(0);
+
   // Load Google Maps once, when this page opens (the landing page does not load it).
   // No GPS prompt here: the landing page only asks when someone taps "Use my current location".
   useEffect(() => {
     let cancelled = false;
+    setMapsFailed(false);
     loadGoogleMaps(import.meta.env.VITE_GOOGLE_MAPS_API_KEY)
       .then(async (google) => {
         if (cancelled) return;
@@ -189,10 +200,10 @@ const App = (props) => {
         setMapsLoaded(true);
       })
       .catch(() => {
-        if (!cancelled) setError("The map could not load. Check your connection and refresh the page.");
+        if (!cancelled) setMapsFailed(true);
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [mapsAttempt]);
 
   // Initialize map when mapsLoaded is true
   useEffect(() => {
@@ -210,23 +221,27 @@ const App = (props) => {
   }, [mapsLoaded, userLocation]);
 
 
-  // Auto-trigger search when searchMode, searchRadius, or timeDifferenceMargin changes
+  // A changed filter (distance, time margin, place type, travel mode) searches again, but only after
+  // the person has stopped changing it for a moment. Dragging a slider is one search, not one per step.
+  // If a search is already running, the newest settings are searched as soon as it finishes.
   useEffect(() => {
-    // Skip on initial mount
     if (isInitialMount.current) {
       isInitialMount.current = false;
-      return;
+      return undefined;
     }
 
-    // Only trigger if we have valid locations and we are on /venues
-    const hasValidLocations = (location1 || location1InputRef.current?.value) &&
-      (location2 || location2InputRef.current?.value);
+    const hasValidLocations = location1 && location2;
+    if (!hasValidLocations || location.pathname !== '/venues') return undefined;
 
-    if (hasValidLocations && !loading && location.pathname === '/venues') {
-      // Trigger search with the new parameters
-      handleSearch({ preventDefault: () => { } });
-    }
-  }, [searchMode, searchRadius, timeDifferenceMargin, placeType, searchQuery, travelMode]); // Watch all filter changes
+    const timer = setTimeout(() => {
+      if (searchRunning.current) {
+        searchQueued.current = true;
+        return;
+      }
+      handleSearchRef.current?.({ preventDefault: () => { } });
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [searchMode, searchRadius, timeDifferenceMargin, placeType, searchQuery, travelMode]);
 
   // Auto-search logic when loaded directly with URL params
   useEffect(() => {
@@ -521,10 +536,10 @@ const App = (props) => {
 
         const content = `
           <div style="max-width: 200px; font-family: 'Inter', sans-serif; overflow: hidden;">
-            <img src="${imageUrl}" alt="${restaurant.name}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 8px;" />
-            <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${restaurant.name}</h3>
-            <p style="margin: 0 0 4px 0; font-size: 12px; color: #4B5563; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${restaurant.address || ""}</p>
-            ${restaurant.rating ? `<div style="display: flex; align-items: center; gap: 4px;"><span style="color: #F59E0B; font-size: 12px;">★</span><span style="font-size: 12px; font-weight: 500; color: #374151;">${restaurant.rating}</span></div>` : ""}
+            <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(restaurant.name)}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 8px;" />
+            <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(restaurant.name)}</h3>
+            <p style="margin: 0 0 4px 0; font-size: 12px; color: #4B5563; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${escapeHtml(restaurant.address || "")}</p>
+            ${restaurant.rating ? `<div style="display: flex; align-items: center; gap: 4px;"><span style="color: #F59E0B; font-size: 12px;">★</span><span style="font-size: 12px; font-weight: 500; color: #374151;">${escapeHtml(restaurant.rating)}</span></div>` : ""}
           </div>
         `;
         infoWindow.setContent(content);
@@ -713,10 +728,10 @@ const App = (props) => {
 
       const content = `
         <div style="max-width: 200px; font-family: 'Inter', sans-serif; overflow: hidden;">
-          <img src="${imageUrl}" alt="${selected.name}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 8px;" />
-          <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${selected.name}</h3>
-          <p style="margin: 0 0 4px 0; font-size: 12px; color: #4B5563; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${selected.address || ""}</p>
-          ${selected.rating ? `<div style="display: flex; align-items: center; gap: 4px;"><span style="color: #F59E0B; font-size: 12px;">★</span><span style="font-size: 12px; font-weight: 500; color: #374151;">${selected.rating}</span></div>` : ""}
+          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(selected.name)}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 8px;" />
+          <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(selected.name)}</h3>
+          <p style="margin: 0 0 4px 0; font-size: 12px; color: #4B5563; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${escapeHtml(selected.address || "")}</p>
+          ${selected.rating ? `<div style="display: flex; align-items: center; gap: 4px;"><span style="color: #F59E0B; font-size: 12px;">★</span><span style="font-size: 12px; font-weight: 500; color: #374151;">${escapeHtml(selected.rating)}</span></div>` : ""}
         </div>
       `;
       infoWindow.setContent(content);
@@ -889,14 +904,25 @@ const App = (props) => {
   // Search function
   const handleSearch = async (e) => {
     e.preventDefault();
+    const mySearch = ++searchSeq.current;
+    searchRunning.current = true;
+    // Show that something is happening straight away: checking the sign-in can take a while
+    // when the server is waking up, and an empty map with no message looks broken.
+    setLoading(true);
+    setError("");
+    setNoResults(false);
 
     // With accounts switched on, searching needs a Google sign-in (and credits).
     // If they close the sign-in window, nothing is searched and nothing is charged.
     if (!(await auth.requireSignIn("search"))) {
-      setLoading(false);
-      setError("Sign in with Google to see results for this search.");
+      if (mySearch === searchSeq.current) {
+        setLoading(false);
+        searchRunning.current = false;
+        setError("Sign in with Google to see results for this search.");
+      }
       return;
     }
+    if (mySearch !== searchSeq.current) return; // a newer search has taken over
 
     const loc1Val = location1InputRef.current?.value || location1;
     const loc2Val = location2InputRef.current?.value || location2;
@@ -979,6 +1005,7 @@ const App = (props) => {
       } catch {
         data = null;
       }
+      if (mySearch !== searchSeq.current) return; // newer search started: this answer is out of date
 
       if (response.ok && Array.isArray(data)) {
         track("search_results", { type: placeType, count: data.length, people: 2 + extraLocations.length, mode: searchMode, travel: travelMode });
@@ -1010,7 +1037,17 @@ const App = (props) => {
       track("search_error", { code: "network" });
       setError(networkErrorMessage());
     } finally {
-      setLoading(false);
+      if (mySearch === searchSeq.current) {
+        setLoading(false);
+        searchRunning.current = false;
+      }
+    }
+
+    // Settings changed while this search was running: search again with the newest ones
+    if (mySearch === searchSeq.current && searchQueued.current) {
+      searchQueued.current = false;
+      handleSearchRef.current?.({ preventDefault: () => { } });
+      return;
     }
 
     if (retryAfterPurchase && (await retryAfterPurchase)) {
@@ -1018,6 +1055,8 @@ const App = (props) => {
       handleSearch({ preventDefault: () => {} });
     }
   };
+
+  handleSearchRef.current = handleSearch;
 
   // Generate invitation function
   const generateInvitation = async (place) => {
@@ -1162,6 +1201,18 @@ const App = (props) => {
 
   // Don't render until libraries are loaded
   if (!placesLoaded || !mapsLoaded) {
+    if (mapsFailed) {
+      return (
+        <div className="mm-loading-screen" role="alert">
+          <p className="mm-loading-title">The map could not load</p>
+          <p className="mm-loading-sub">Check your connection. If you use an ad blocker, allow Google Maps for this site, then try again.</p>
+          <div style={{ display: 'flex', gap: 10, marginTop: 18, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button type="button" className="mm-btn mm-btn-primary" onClick={() => setMapsAttempt((n) => n + 1)}>Try again</button>
+            <button type="button" className="mm-btn mm-btn-outline" onClick={() => navigate('/dashboard')}>Back to search</button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="mm-loading-screen" role="status">
         <div className="mm-spinner" />
@@ -1173,7 +1224,6 @@ const App = (props) => {
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-slate-50">
-      <SlowNotice active={loading} after={8000} />
       {/* FULL MAP PANEL */}
       <div
         className="relative w-full h-full shadow-inner"
