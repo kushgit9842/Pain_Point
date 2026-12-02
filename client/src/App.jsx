@@ -15,7 +15,6 @@ import TimeDifferenceSlider from "./components/TimeDifferenceSlider";
 import TravelModeSelector from "./components/TravelModeSelector";
 import VenueResultsSidebar from "./components/VenueResultsSidebar";
 import { Navigation, SlidersHorizontal, Calendar } from "lucide-react";
-import MapControls from "./components/MapControls";
 import "./MapOverlay.css";
 import useTheme from "./hooks/useTheme";
 import useMediaQuery from "./hooks/useMediaQuery";
@@ -170,8 +169,6 @@ const App = (props) => {
   const [hoveredVenueId, setHoveredVenueId] = useState(null);
 
   // Custom Map Controls State
-  const [mapType, setMapType] = useState('roadmap');
-  const [is3D, setIs3D] = useState(false);
 
   // Track initial mount to avoid triggering search on first render
   const isInitialMount = useRef(true);
@@ -1249,35 +1246,6 @@ const App = (props) => {
           zIndex: 1,
         }}
       >
-        <MapControls
-          isSatellite={mapType === 'satellite'}
-          is3D={is3D}
-          onToggleMapType={() => {
-            const nextType = mapType === 'roadmap' ? 'satellite' : 'roadmap';
-            setMapType(nextType);
-            map?.setMapTypeId(nextType);
-          }}
-          onFullscreen={() => {
-            if (mapRef.current.requestFullscreen) mapRef.current.requestFullscreen();
-            else if (mapRef.current.webkitRequestFullscreen) mapRef.current.webkitRequestFullscreen();
-            else if (mapRef.current.msRequestFullscreen) mapRef.current.msRequestFullscreen();
-          }}
-          onFitAll={() => {
-            if (isDetailedView) {
-              setIsDetailedView(false);
-              setDetailedPlaceId(null);
-            } else {
-              showMarkersForAllPlaces();
-            }
-          }}
-          onZoomIn={() => map?.setZoom(map.getZoom() + 1)}
-          onZoomOut={() => map?.setZoom(map.getZoom() - 1)}
-          onToggle3D={() => {
-            const next3D = !is3D;
-            setIs3D(next3D);
-            map?.setTilt(next3D ? 45 : 0);
-          }}
-        />
         <div
           ref={mapRef}
           className="w-full h-full"
